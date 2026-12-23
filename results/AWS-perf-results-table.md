@@ -1,3 +1,32 @@
+20261223  --  25M single DB, regular run on the NEW 4.4.5.26357 build with the COMBINED driver vs the 20261020 4.5.0.26288 combined baseline
+======================================================================================================================
+Build:                          |  4.5.0.26288   |  4.4.5.26357   |
+Driver:                         | combined (20%) | combined (20%) |
+Number of records:              |    25 M        |    25 M        |
+Peak:                           |  2423          |  2440          |
+Average over entire run:        |  1848 (*)      |  1836 (*)      |
+Time to load:                   |     3.76 hours |     3.78 hours |
+Redo tail after input empty:    |    ~12 min     |    ~12 min     |
+Total (start -> redo empty):    |    ~3.97 hours |    ~4.01 hours |
+Records in dead-letter queue:   |     0          |     0          |
+Unresolved (orphans):           |     0          |     0          |
+Total Billed read RW IOPS:      |   2,060,554    |   1,992,349    |
+Total Billed write IOPS:        |  114,814,424   |  114,202,466   |
+Max loader / redoer tasks:      |   54 combined  |   58 combined  |
+Notes:                          | db.r6i.8xlarge | db.r6i.8xlarge |
+                                | advisory lock  | advisory lock  |
+======================================================================================================================
+(*) the combined pool also ran redo during the load (effective share ~0.19), so its add rate is lower and its load phase longer.
+CLEAN PASS on the new 4.4.5.26357 build — tracks the baseline within noise on every throughput/timing metric (avg -0.6%, peak +0.7%,
+load +1 min, redo tail identical ~12 min). validate 0/0 (obs_ent = res_ent_okey = 24,999,937), DLQ 0, 0 orphans, 0 real CORRUPTION_FOUND,
+SzRetryTimeoutExceeded 0, SENZ0010 0, 0 CRITICAL/FATAL. blks_hit 35.7B / blks_read 120M = 99.66% cache hit. res_ent 21,110,382, res_relate
+12,005,490. res_ent_active at capture = 1 (baseline 3,775 — markedly quieter). ONE DELTA TO FLAG: db.deadlocks 1,442 vs the baseline's 909
+(+59%, same pg_stat_database counter; = xact_rollback, every rollback a deadlock-abort) — the advisory abort-retry tradeoff, all resolved with
+no record loss. (NB the RDS CloudWatch Deadlocks metric undercounts badly, ~24; pg_stat_database is authoritative.) Combined driver is now the
+standard 25M config going forward (Ron, 2026-12-23). CombinedRedoPercent kept at 20 (Brian).
+  Full detail: results/20261223-25M-provisioned-r6i-8xlarge-single-senzing-4.4.5.26357-combined-consumer-advisory/.
+
+
 20261112  --  4.5.0.26316 100M CLUSTERED (HYBRID) with the COMBINED load+redo driver vs 4.4.3.26292 split (PG 18.6, FEATURES, advisory)
 ======================================================================================================================
 Build:                          |  4.4.3.26292   |  4.5.0.26316   |
