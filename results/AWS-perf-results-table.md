@@ -1,3 +1,34 @@
+20261224  --  25M single DB, regular run on the NEW 4.6.0.26357 build with the COMBINED driver vs the 20261223 4.4.5.26357 combined baseline
+======================================================================================================================
+Build:                          |  4.4.5.26357   |  4.6.0.26357   |
+Driver:                         |  combined (20%)|  combined (20%)|
+Number of records:              |  25 M          |  25 M          |
+Peak:                           |  2440          |  2408          |
+Average over entire run:        |  1836 (*)      |  1762 (*)      |
+Time to load:                   |  3.78 hours    |  3.94 hours    |
+Redo tail after input empty:    |  ~12 min       |  ~9 min        |
+Total (start -> redo empty):    |  ~4.01 hours   |  ~4.08 hours   |
+Records in dead-letter queue:   |  0             |  0             |
+Unresolved (orphans):           |  0             |  0             |
+Total Billed read RW IOPS:      |  1,992,349     |  1,890,767     |
+Total Billed write IOPS:        |  114,202,466   |  112,936,713   |
+Max loader / redoer tasks:      |  58 combined   |  92 combined   |
+Notes:                          |  db.r6i.8xlarge|  db.r6i.8xlarge|
+                                |  advisory lock |  advisory lock |
+======================================================================================================================
+(*) the combined pool also ran redo during the load (effective share ~0.19), so its add rate is lower and its load phase longer.
+CLEAN PASS on the new 4.6.0.26357 build vs the 4.4.5.26357 baseline — tracks on timing (load +~11 min, redo tail -3 min), avg -4.0%,
+peak -1.3%. obs_ent = res_ent_okey = 24,999,937 (0 orphans), DLQ 0, 0 real CORRUPTION_FOUND (34 raw = stats-JSON key), SzRetryTimeoutExceeded 0,
+SENZ0010 0, 0 CRITICAL/FATAL. blks_hit 35.37B / blks_read 113M = 99.68% cache hit. res_ent 21,149,380, res_relate 11,419,578. res_ent_active
+at capture = 0 (baseline 1). TWO DELTAS TO FLAG: (1) throughput slightly lower on MORE tasks (92 vs 58) with a front-loaded peak (17:07,
+6 min after t0) — per-task efficiency dipped as the dataset grew; (2) engine self-repair counters non-zero (repairedEntities /
+corruptionFixedEntities > 0 in the stats stream, baseline 0) — benign (0 DLQ, 0 orphans) but new in 4.6. db.deadlocks 1,475 (baseline
+1,442, +2.3%; = xact_rollback = consumer-log deadlock lines, all three agree, all abort-retry resolved). AZ forced to us-east-2b (2a out of
+db.r6i.8xlarge capacity). Both legacy standalone 4.6 images (sz_sqs_consumer-v4, sz_simple_redoer-v4) failed to BUILD on 4.6 but neither is
+deployed in the combined topology — flag to engine team.
+  Full detail: results/20261224-25M-provisioned-r6i-8xlarge-single-senzing-4.6.0.26357-combined-consumer-advisory/.
+
+
 20261223  --  25M single DB, regular run on the NEW 4.4.5.26357 build with the COMBINED driver vs the 20261020 4.5.0.26288 combined baseline
 ======================================================================================================================
 Build:                          |  4.5.0.26288   |  4.4.5.26357   |

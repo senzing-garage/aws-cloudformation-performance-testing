@@ -1,0 +1,95 @@
+DELETE 0
+DELETE 0
+DELETE 0
+psql:/tmp/20-final.sql:15: NOTICE:  pg_stat_wal unavailable (e.g. Aurora) — skipping WAL metrics: Function pg_stat_get_wal() is currently not supported for Aurora
+ snapshot 
+----------
+ 
+(1 row)
+
+
+=================== RUN WINDOW ===================
+          baseline_at          |           final_at            |     elapsed     
+-------------------------------+-------------------------------+-----------------
+ 2026-12-24 17:00:22.649436+00 | 2026-12-24 21:23:01.068121+00 | 04:22:38.418685
+(1 row)
+
+
+=================== FACT REPORT HEADLINE (eviction-immune) ===================
+ logical_block_reads | physical_block_reads | wal_bytes | xact_commit | tup_inserted | tup_updated | tup_deleted 
+---------------------+----------------------+-----------+-------------+--------------+-------------+-------------
+         35478989870 |            113104718 |           |  1282170816 |   1503854677 |   220064213 |    38645317
+(1 row)
+
+
+=================== ALL SCALAR DELTAS ===================
+        metric        |     delta      
+----------------------+----------------
+ db.blk_read_time_ms  | 1765881700.837
+ db.blks_hit          |    35365885152
+ db.blks_read         |      113104718
+ db.blk_write_time_ms |    2780396.037
+ db.deadlocks         |           1475
+ db.temp_bytes        |              0
+ db.temp_files        |              0
+ db.tup_deleted       |       38645317
+ db.tup_fetched       |     7737356957
+ db.tup_inserted      |     1503854677
+ db.tup_returned      |     8107305379
+ db.tup_updated       |      220064213
+ db.xact_commit       |     1282170816
+ db.xact_rollback     |           1475
+(14 rows)
+
+
+=========== PER-STATEMENT DELTAS (top 25 by exec-time; EVICTION-LOSSY, top-N only) ===========
+  calls   |   rows    | total_ms  | blks_read | blks_written | blks_dirtied | wal_bytes |                                      query                                       
+----------+-----------+-----------+-----------+--------------+--------------+-----------+----------------------------------------------------------------------------------
+ 31399011 | 376788132 | 463671029 |   1730872 |      6284610 |            0 |         0 | INSERT INTO RES_FEAT_EKEY(RES_ENT_ID,LIB_FEAT_ID,FTYPE_ID,UTYPE_CODE,SUPPRESSED,
+ 18928791 | 265003074 | 392560462 |     20301 |      9911161 |            0 |         0 | INSERT INTO LIB_FEAT(LIB_FEAT_ID,FTYPE_ID,FEAT_HASH,FEAT_DESC,FELEM_VALUES,ANONY
+ 20567900 |  58071822 | 188489515 |   5266277 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,FEAT_DESC,FTYPE_ID,ANONYMIZED,FEAT_HASH,VERSION,FELEM_VALUES 
+ 28271379 |  96322102 | 178145154 |   6504305 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,FEAT_DESC,FTYPE_ID,ANONYMIZED,FEAT_HASH,VERSION,FELEM_VALUES 
+ 16751173 |  89915707 | 176498122 |   8280412 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,UTYPE_CODE,RES_ENT_ID,OBS_ENT_CNT FROM RES_FEAT_EKEY WHERE LI
+ 55628932 |  55628897 | 147889075 |   6537977 |            0 |            0 |         0 | SELECT         $2 FROM RES_ENT_OKEY B JOIN OBS_ENT C ON C.OBS_ENT_ID=B.OBS_ENT_I
+ 15896117 |  56002850 | 143880323 |   6380440 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,UTYPE_CODE,RES_ENT_ID,OBS_ENT_CNT FROM RES_FEAT_EKEY WHERE LI
+  5324059 | 233773998 | 141800539 |  12712195 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,FEAT_DESC,FTYPE_ID,ANONYMIZED,FEAT_HASH,VERSION,FELEM_VALUES 
+ 11396049 | 257247505 | 131704274 |   9000294 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,FEAT_DESC,FTYPE_ID,ANONYMIZED,FEAT_HASH,VERSION,FELEM_VALUES 
+ 25538097 |  25538097 | 127811871 |    324565 |       541445 |            0 |         0 | UPDATE OBS_ENT SET FEATURES=$1 WHERE OBS_ENT_ID=$2
+ 31741121 |  31741121 | 127364955 |    388563 |       679755 |            0 |         0 | UPDATE OBS_ENT SET LOCKING_ID=LOCKING_ID+$3,LOCK_DSRC_ACTION=$1 WHERE OBS_ENT_ID
+  7091821 |  26072590 | 122617176 |   2583053 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,FEAT_DESC,FTYPE_ID,ANONYMIZED,FEAT_HASH,VERSION,FELEM_VALUES 
+ 25001011 |  24999937 |  95128352 |     72142 |       603524 |            0 |         0 | INSERT INTO OBS_ENT(OBS_ENT_ID,DSRC_ID,ENT_SRC_KEY,LAST_TOUCH_DT,LOCKING_ID,LOCK
+ 17346433 | 215507866 |  89924676 |   4940596 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,FEAT_DESC,FTYPE_ID,ANONYMIZED,FEAT_HASH,VERSION,FELEM_VALUES 
+ 25000000 |  25000000 |  78970461 |    701183 |      1653286 |            0 |         0 | INSERT INTO DSRC_RECORD(DSRC_ID,RECORD_ID,ENT_SRC_KEY,JSON_DATA,CONFIG_ID,FIRST_
+  1114504 |  90017227 |  60788937 |   6798305 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,FEAT_DESC,FTYPE_ID,ANONYMIZED,FEAT_HASH,VERSION,FELEM_VALUES 
+ 58487639 |  58487637 |  55936425 |     71935 |       442274 |            0 |         0 | UPDATE RES_FEAT_STAT SET FTYPE_ID=$1,NUM_RES_ENT=NUM_RES_ENT+$2,NUM_RES_ENT_OOM=
+ 21641433 |  21640701 |  54298984 |     14990 |       244819 |            0 |         0 | INSERT INTO RES_ENT(RES_ENT_ID,LAST_TOUCH_DT,LOCKING_ID,ENT_STATE) VALUES ($1,$2
+  1863597 |  46589778 |  41885587 |     34344 |       429882 |            0 |         0 | INSERT INTO RES_FEAT_STAT(LIB_FEAT_ID,FTYPE_ID,NUM_RES_ENT,NUM_RES_ENT_OOM) VALU
+  5344497 | 228784268 |  39212952 |   2878239 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,NUM_RES_ENT,NUM_RES_ENT_OOM,CANDIDATE_CAP_REACHED,SCORING_CAP
+  1887422 |  24536486 |  37667153 |      2431 |       939604 |            0 |         0 | INSERT INTO LIB_FEAT(LIB_FEAT_ID,FTYPE_ID,FEAT_HASH,FEAT_DESC,FELEM_VALUES,ANONY
+ 13045445 | 300371972 |  37515889 |   2374974 |            0 |            0 |         0 | SELECT LIB_FEAT_ID,NUM_RES_ENT,NUM_RES_ENT_OOM,CANDIDATE_CAP_REACHED,SCORING_CAP
+  2077651 |  35320019 |  36622910 |     35110 |       352231 |            0 |         0 | INSERT INTO RES_FEAT_STAT(LIB_FEAT_ID,FTYPE_ID,NUM_RES_ENT,NUM_RES_ENT_OOM) VALU
+  6798609 |   7824877 |  36405677 |   1626895 |            0 |            0 |         0 | SELECT C.DSRC_ID,D.RECORD_ID FROM RES_ENT_OKEY B JOIN OBS_ENT C ON C.OBS_ENT_ID=
+  2059697 |  32955097 |  34942319 |     35474 |       329855 |            0 |         0 | INSERT INTO RES_FEAT_STAT(LIB_FEAT_ID,FTYPE_ID,NUM_RES_ENT,NUM_RES_ENT_OOM) VALU
+(25 rows)
+
+
+=================== PER-TABLE DELTAS (tables touched by the run) ===================
+    relname     |    ins    |   upd    |   del    | hot_upd  | seq_scan |  idx_scan  | heap_read |  heap_hit  | idx_read 
+----------------+-----------+----------+----------+----------+----------+------------+-----------+------------+----------
+ res_feat_ekey  | 518294578 | 27572185 | 11362291 |  5511809 |        0 |  805008155 |  13201712 | 1612341817 | 14111212
+ res_feat_stat  | 413919445 | 59546911 |        5 | 43825686 |        0 |  799333188 |   6805004 | 1471756151 |  4277067
+ lib_feat       | 413949419 |      886 |        7 |      663 |     2024 | 1517248167 |  39719654 | 1385099329 | 12674677
+ obs_ent        |  24999937 | 64022165 |        0 | 47579463 |        0 |  285164870 |   6487086 |  831852048 |   387909
+ res_ent        |  21640701 | 51723058 |   491321 | 49982776 |        0 |  296591388 |     39742 |  426313739 |       16
+ res_rel_ekey   |  36163815 |        0 | 13324657 |        0 |        0 |  115788249 |    138308 |  191888800 |     9849
+ res_relate     |  18081904 |  7373013 |  6662328 |  2932547 |        0 |   67937232 |   7761146 |  196609518 |    13032
+ dsrc_record    |  25000000 |  6743638 |        0 |  2613944 |        0 |  144961816 |   7205556 |  470787253 |    62904
+ res_ent_okey   |  24999939 |  3063199 |        0 |  1806449 |        0 |  290280563 |     39575 |  439833394 |   168963
+ sys_eval_queue |   6797329 |        0 |  6797321 |        0 |        0 |   28201305 |       135 |  121863871 |       10
+ sys_sequence   |         0 |     5110 |        0 |     5110 |        0 |      10644 |        32 |      21973 |       11
+ snap_statement |        52 |        0 |        0 |        0 |        0 |          0 |         0 |         54 |        0
+ sys_codes_used |        32 |        0 |       10 |        0 |        0 |      41364 |         2 |      41259 |        6
+ snap_table     |        19 |        0 |        0 |        0 |        0 |          0 |         0 |         18 |        0
+ snap_scalar    |        14 |        0 |        0 |        0 |        0 |          0 |         0 |         13 |        0
+(15 rows)
+

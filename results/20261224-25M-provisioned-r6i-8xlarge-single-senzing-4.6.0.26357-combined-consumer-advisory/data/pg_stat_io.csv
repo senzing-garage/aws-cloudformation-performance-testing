@@ -1,0 +1,7 @@
+backend_type,object,context,reads,read_time,writes,write_time,writebacks,writeback_time,extends,extend_time,op_bytes,hits,evictions,reuses,fsyncs,fsync_time,stats_reset
+client backend,relation,bulkread,764,565.645,0,0,,,,,8192,723,0,0,,,2026-12-24 15:31:51.680283+00
+client backend,relation,bulkwrite,0,0,945,4.244,,,945,1.428,8192,0,0,0,,,2026-12-24 15:31:51.680283+00
+client backend,relation,normal,89638413,1512219948.6560001,0,0,,,34455250,2783132.433,8192,35118134360,62675574,,,,2026-12-24 15:31:51.680283+00
+autovacuum worker,relation,normal,8851,125631.152,0,0,,,759,367.29200000000003,8192,89814602,4498,,,,2026-12-24 15:31:51.680283+00
+autovacuum worker,relation,vacuum,4516,92643.428,0,0,,,0,0,8192,185766207,491626,5895342,,,2026-12-24 15:31:51.680283+00
+background worker,relation,normal,4,6.018,0,0,,,0,0,8192,46860769,137619,,,,2026-12-24 15:31:51.680283+00
