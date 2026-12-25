@@ -1,3 +1,38 @@
+20261225  --  FIRST v5 (G8 / 5.0.0.26357) 25M single DB, legacysql store, COMBINED driver vs the latest 4.5 (4.5.0.26288) and 4.6 (4.6.0.26357) combined runs
+======================================================================================================================
+Build:                          |  4.5.0.26288   |  4.6.0.26357   |  5.0.0.26357   |
+Store port:                     |  (normalized)  |  (normalized)  |  legacysql     |
+Driver:                         | combined (20%) | combined (20%) | combined (20%) |
+Number of records:              |    25 M        |    25 M        |    25 M        |
+Peak:                           |  2423          |  2408          |  2513          |
+Average over entire run:        |  1848 (*)      |  1762 (*)      |  1835 (*)      |
+Time to load:                   |     3.76 hours |     3.94 hours |     3.76 hours |
+Redo tail after input empty:    |    ~12 min     |    ~9 min      |    ~7 min      |
+Total (start -> redo empty):    |    ~3.97 hours |    ~4.08 hours |    ~3.88 hours |
+Records in dead-letter queue:   |     0          |     0          |     0          |
+Unresolved (orphans):           |     0          |     0          |     0          |
+Total Billed read RW IOPS:      |   2,060,554    |   1,890,767    |   1,822,090    |
+Total Billed write IOPS:        |  114,814,424   |  112,936,713   |  109,419,233   |
+Max loader / redoer tasks:      |   54 combined  |   92 combined  |   69 combined  |
+Notes:                          | db.r6i.8xlarge | db.r6i.8xlarge | db.r6i.8xlarge |
+                                | advisory lock  | advisory lock  | advisory lock  |
+                                | v4 engine      | v4 engine      | v5/G8 engine   |
+======================================================================================================================
+(*) the combined pool also ran redo during the load (effective share ~0.19), so its add rate is lower and its load phase longer.
+FIRST v5/G8 PASS, and a CLEAN one: on the identical combined/advisory/db.r6i.8xlarge config, 5.0.0.26357 legacysql tracks the 4.5/4.6 family
+and slightly BEATS 4.6 (avg +4.1%, peak +4.4%, load -11 min) with lower IOPS. validate q1/q2 = 0/0 (obs_ent = res_ent_okey = 24,999,937, 0
+orphans), DLQ 0, dsrc_record 25,000,000. CORRUPTION_FOUND 0 (0 raw -- 4.6 had 34 stats-key false hits), SzRetryTimeoutExceeded 0, SENZ0010 0,
+value-too-long 0, CRITICAL/FATAL 0, SENZ1019 0. blks_hit 38.86B / blks_read 110.2M = 99.72% cache hit. res_ent 21,123,818 (4.6: 21,149,380),
+res_relate 12,071,953 (4.6: 11,419,578), res_ent_active at capture 2 (4.6: 0). THE ONE MATERIAL DELTA (flag to engine team): the advisory-lock
+contention mechanism changed. db.deadlocks collapsed to 21 (4.5: 909; 4.6: 1,475) but v5 logged 2,084 advisory-lock timeouts (55P03) instead;
+21 + 2,084 = 2,105 = xact_rollback exactly, every rollback an abort-retry, all resolved with 0 record loss. So v5 legacysql resolves advisory
+contention via lock_timeout rather than PG deadlock detection -- same clean outcome, different path. Engine ran the PRIVATE-ECR v5 image
+(sz_sqs_combined_consumer-v5@sha256:a349...; stats stream apiVersion 5.0.0.26357 at t0); DB created by the v5 tools image (sz_dbtool create
+--apply). NB: the sshd SIDECAR is the public v4 image, so szBuildVersion.json inside it reads 4.5.0.26288 -- that is NOT the engine version.
+distsql variant (same Aurora PG, distsql aggregate store) to be added as a 4th column after that run.
+  Full detail: results/20261225-25M-provisioned-r6i-8xlarge-single-senzing-5.0.0.26357-combined-consumer-legacysql-advisory/.
+
+
 20261224  --  25M single DB, regular run on the NEW 4.6.0.26357 build with the COMBINED driver vs the 20261223 4.4.5.26357 combined baseline
 ======================================================================================================================
 Build:                          |  4.4.5.26357   |  4.6.0.26357   |
