@@ -1,24 +1,25 @@
-20261225  --  FIRST v5 (G8 / 5.0.0.26357) 25M single DB, legacysql store, COMBINED driver vs the latest 4.5 (4.5.0.26288) and 4.6 (4.6.0.26357) combined runs
+20261225/26  --  FIRST v5 (G8 / 5.0.0.26357) 25M single DB: legacysql vs distsql store ports, COMBINED driver, vs 4.5 (4.5.0.26288) / 4.6 (4.6.0.26357)
 ======================================================================================================================
-Build:                          |  4.5.0.26288   |  4.6.0.26357   |  5.0.0.26357   |
-Store port:                     |  (normalized)  |  (normalized)  |  legacysql     |
-Driver:                         | combined (20%) | combined (20%) | combined (20%) |
-Number of records:              |    25 M        |    25 M        |    25 M        |
-Peak:                           |  2423          |  2408          |  2513          |
-Average over entire run:        |  1848 (*)      |  1762 (*)      |  1835 (*)      |
-Time to load:                   |     3.76 hours |     3.94 hours |     3.76 hours |
-Redo tail after input empty:    |    ~12 min     |    ~9 min      |    ~7 min      |
-Total (start -> redo empty):    |    ~3.97 hours |    ~4.08 hours |    ~3.88 hours |
-Records in dead-letter queue:   |     0          |     0          |     0          |
-Unresolved (orphans):           |     0          |     0          |     0          |
-Total Billed read RW IOPS:      |   2,060,554    |   1,890,767    |   1,822,090    |
-Total Billed write IOPS:        |  114,814,424   |  112,936,713   |  109,419,233   |
-Max loader / redoer tasks:      |   54 combined  |   92 combined  |   69 combined  |
-Notes:                          | db.r6i.8xlarge | db.r6i.8xlarge | db.r6i.8xlarge |
-                                | advisory lock  | advisory lock  | advisory lock  |
-                                | v4 engine      | v4 engine      | v5/G8 engine   |
+Build:                          |  4.5.0.26288   |  4.6.0.26357   |  5.0.0.26357   |  5.0.0.26357   |
+Store port:                     |  (normalized)  |  (normalized)  |  legacysql     |  distsql       |
+Driver:                         | combined (20%) | combined (20%) | combined (20%) | combined (20%) |
+Number of records:              |    25 M        |    25 M        |    25 M        |    25 M        |
+Peak:                           |  2423          |  2408          |  2513          |  3567          |
+Average over entire run:        |  1848 (*)      |  1762 (*)      |  1835 (*)      |  2572 (*)      |
+Time to load:                   |     3.76 hours |     3.94 hours |     3.76 hours |     2.69 hours |
+Redo tail after input empty:    |    ~12 min     |    ~9 min      |    ~7 min      |    ~30 min     |
+Total (start -> redo empty):    |    ~3.97 hours |    ~4.08 hours |    ~3.88 hours |    ~3.19 hours |
+Records in dead-letter queue:   |     0          |     0          |     0          |    25          |
+Unresolved (orphans):           |     0          |     0          |     0          |     0 (**)     |
+Total Billed read RW IOPS:      |   2,060,554    |   1,890,767    |   1,822,090    |   1,789,229    |
+Total Billed write IOPS:        |  114,814,424   |  112,936,713   |  109,419,233   |  66,137,241    |
+Max loader / redoer tasks:      |   54 combined  |   92 combined  |   69 combined  |   84 combined  |
+Notes:                          | db.r6i.8xlarge | db.r6i.8xlarge | db.r6i.8xlarge | db.r6i.8xlarge |
+                                | advisory lock  | advisory lock  | advisory lock  | advisory lock  |
+                                | v4 engine      | v4 engine      | v5/G8 engine   | v5/G8 distsql  |
 ======================================================================================================================
 (*) the combined pool also ran redo during the load (effective share ~0.19), so its add rate is lower and its load phase longer.
+(**) distsql integrity confirmed: validate-distsql.sql q1/q2 = 0/0 rows (0 orphans, 0 dangling membership); obs all homed, sys_eval_queue 0, 25 DLQ accounted 1:1.
 FIRST v5/G8 PASS, and a CLEAN one: on the identical combined/advisory/db.r6i.8xlarge config, 5.0.0.26357 legacysql tracks the 4.5/4.6 family
 and slightly BEATS 4.6 (avg +4.1%, peak +4.4%, load -11 min) with lower IOPS. validate q1/q2 = 0/0 (obs_ent = res_ent_okey = 24,999,937, 0
 orphans), DLQ 0, dsrc_record 25,000,000. CORRUPTION_FOUND 0 (0 raw -- 4.6 had 34 stats-key false hits), SzRetryTimeoutExceeded 0, SENZ0010 0,
@@ -29,8 +30,22 @@ contention mechanism changed. db.deadlocks collapsed to 21 (4.5: 909; 4.6: 1,475
 contention via lock_timeout rather than PG deadlock detection -- same clean outcome, different path. Engine ran the PRIVATE-ECR v5 image
 (sz_sqs_combined_consumer-v5@sha256:a349...; stats stream apiVersion 5.0.0.26357 at t0); DB created by the v5 tools image (sz_dbtool create
 --apply). NB: the sshd SIDECAR is the public v4 image, so szBuildVersion.json inside it reads 4.5.0.26288 -- that is NOT the engine version.
-distsql variant (same Aurora PG, distsql aggregate store) to be added as a 4th column after that run.
+distsql variant (same Aurora PG, distsql aggregate store) added as the 4th column (ran 2026-12-26, stack perf-25m-v5-distsql).
   Full detail: results/20261225-25M-provisioned-r6i-8xlarge-single-senzing-5.0.0.26357-combined-consumer-legacysql-advisory/.
+
+DISTSQL vs LEGACYSQL (4th vs 3rd column, the apples-to-apples store-port comparison, identical build/driver/hardware):
+distsql resolves 25M ~40% FASTER (avg 2,572 vs 1,835 rec/s; peak 3,567 vs 2,513; load 2.69 h vs 3.76 h) WHILE DOING ~30% LESS WRITE WORK
+(tup_inserted 1.06B vs 1.50B = -29%; write IOPS 66.1M vs 109.4M = -40%) -- the aggregate wide-ENTITY schema (12 tables, one row per entity)
+paying off in fewer tuple writes + index maintenance. Final counts match legacysql near-exactly: entity 21,124,135 (vs res_ent 21,123,818, +317),
+relate 11,786,297 (vs res_relate 12,071,953, -2.4%); dsrc_record 24,999,975 (= 25M - 25 DLQ). Store port provably distsql (writePool.kind=distsql;
+DB holds only the 12 aggregate tables). Clean: CORRUPTION_FOUND 0, CRITICAL/FATAL 0, cache hit 99.67%. TWO ENGINE-TEAM FLAGS (legacysql had
+neither): (1) 553 reevaluations ABANDONED as non-converging after 5 attempts (entity left ENT_STATE SET -> heals on next touch; 6 still flagged
+at capture) -- engine itself calls this "a defect in its own right"; (2) 25 records REJECTED to DLQ on SENZ0010 90s super-entity retry-timeouts
+(locklists of 3-6 resolved entities at once) -- well-formed records, re-drivable, 0 silent loss. CONTENTION PATH ALSO DIFFERS: distsql surfaces
+FEWER client-visible 55P03 (300 vs 2,084) but logs xact_rollback 112,350 -- the bulk are the engine's INTERNAL optimistic-concurrency retries
+(entity CAS / pipeline aborts), not lock-timeouts reaching the consumer. Net: distsql is markedly faster and more write-efficient at equal
+integrity, but puts more convergence stress on super-entities. Read-offload (reader endpoint) is a separate run #2.
+  Full detail: results/20261225-25M-provisioned-r6i-8xlarge-single-senzing-5.0.0.26357-combined-consumer-distsql-advisory/.
 
 
 20261224  --  25M single DB, regular run on the NEW 4.6.0.26357 build with the COMBINED driver vs the 20261223 4.4.5.26357 combined baseline
