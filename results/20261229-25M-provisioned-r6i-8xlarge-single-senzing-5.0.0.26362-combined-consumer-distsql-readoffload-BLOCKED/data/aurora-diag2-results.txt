@@ -1,0 +1,52 @@
+# Brian's follow-up Aurora visibility diagnostics (GDEV-5432) — captured 2026-12-29
+# Stack perf-dsql-ro-diag (throwaway), Aurora PostgreSQL 17.5, DB user senzing, idle DB (no load).
+# Each statement run on its own (autocommit, no BEGIN). Writer = core1, Reader = core2. Verbatim.
+
+######## CHECK 1: exact lag query ########
+---- [WRITER] SELECT CASE WHEN session_id = 'MASTER_SESSION_ID' THEN 0 ELSE COALESCE(CAST(replica_lag_in_msec AS BIGINT), -1) END FROM aurora_replica_status() WHERE server_id = aurora_db_instance_identifier();
+coalesce
+0
+(1 row)
+
+---- [READER] (same query)
+coalesce
+5
+(1 row)
+
+######## CHECK 2: pg_current_snapshot ########
+---- [WRITER] SELECT pg_current_snapshot();
+pg_current_snapshot
+12837:12837:
+(1 row)
+
+---- [READER] SELECT pg_current_snapshot();
+pg_current_snapshot
+12837:12837:
+(1 row)
+
+######## CHECK 3: writer pg_current_xact_id() then reader snapshots, x3 ########
+==== round 1 ====
+---- [WRITER xact_id] SELECT pg_current_xact_id();
+12837
+---- [READER snap now] SELECT pg_current_snapshot();
+12838:12838:
+---- [READER snap +1s] SELECT pg_current_snapshot();
+12839:12839:
+
+==== round 2 ====
+---- [WRITER xact_id] SELECT pg_current_xact_id();
+12839
+---- [READER snap now] SELECT pg_current_snapshot();
+12840:12840:
+---- [READER snap +1s] SELECT pg_current_snapshot();
+12842:12842:
+
+==== round 3 ====
+---- [WRITER xact_id] SELECT pg_current_xact_id();
+12842
+---- [READER snap now] SELECT pg_current_snapshot();
+12843:12843:
+---- [READER snap +1s] SELECT pg_current_snapshot();
+12846:12846:
+
+=== wrote /tmp/aurora-diag2-out.txt ===
