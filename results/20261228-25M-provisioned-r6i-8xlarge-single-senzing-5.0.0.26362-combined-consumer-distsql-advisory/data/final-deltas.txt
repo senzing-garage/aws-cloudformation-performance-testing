@@ -1,0 +1,93 @@
+DELETE 0
+DELETE 0
+DELETE 0
+psql:/tmp/20-final.sql:15: NOTICE:  pg_stat_wal unavailable (e.g. Aurora) — skipping WAL metrics: Function pg_stat_get_wal() is currently not supported for Aurora
+ snapshot 
+----------
+ 
+(1 row)
+
+
+=================== RUN WINDOW ===================
+          baseline_at          |           final_at            |     elapsed     
+-------------------------------+-------------------------------+-----------------
+ 2026-12-28 20:04:33.358373+00 | 2026-12-29 00:20:28.166498+00 | 04:15:54.808125
+(1 row)
+
+
+=================== FACT REPORT HEADLINE (eviction-immune) ===================
+ logical_block_reads | physical_block_reads | wal_bytes | xact_commit | tup_inserted | tup_updated | tup_deleted 
+---------------------+----------------------+-----------+-------------+--------------+-------------+-------------
+         32662992238 |            108102795 |           |   629386194 |   1061134505 |   100240914 |    32401250
+(1 row)
+
+
+=================== ALL SCALAR DELTAS ===================
+        metric        |     delta      
+----------------------+----------------
+ db.blk_read_time_ms  | 1323460232.139
+ db.blks_hit          |    32554889443
+ db.blks_read         |      108102795
+ db.blk_write_time_ms |    1720922.855
+ db.deadlocks         |             11
+ db.temp_bytes        |              0
+ db.temp_files        |              0
+ db.tup_deleted       |       32401250
+ db.tup_fetched       |     3473006671
+ db.tup_inserted      |     1061134505
+ db.tup_returned      |     4552909961
+ db.tup_updated       |      100240914
+ db.xact_commit       |      629386194
+ db.xact_rollback     |          15733
+(14 rows)
+
+
+=========== PER-STATEMENT DELTAS (top 25 by exec-time; EVICTION-LOSSY, top-N only) ===========
+  calls   |   rows    | total_ms  | blks_read | blks_written | blks_dirtied | wal_bytes |                                      query                                       
+----------+-----------+-----------+-----------+--------------+--------------+-----------+----------------------------------------------------------------------------------
+  5582131 | 239671369 | 218477256 |   7903188 |            0 |            0 |         0 | SELECT FEAT_HASH, FTYPE_ID, FEAT_DESC, VERSION, FELEM_VALUES, NUM_RES_ENT, NUM_R
+ 25001577 |  25001577 | 208297149 |     72150 |      4363270 |            0 |         0 | INSERT INTO OBS(DSRC_ID,ENT_SRC_KEY,RES_ENT_ID,ERRULE_ID,MATCH_KEY,OBS_VERSION,F
+ 16638148 |  86728694 | 200766783 |   9318966 |            0 |            0 |         0 | SELECT FEAT_HASH, FTYPE_ID, RES_ENT_ID FROM CANDIDATE_KEY WHERE (FEAT_HASH,FTYPE
+ 18348225 | 279200387 | 189988754 |   5718795 |            0 |            0 |         0 | SELECT FEAT_HASH, FTYPE_ID, FEAT_DESC, VERSION, FELEM_VALUES, NUM_RES_ENT, NUM_R
+ 21272228 |  21272228 | 175170269 |    162383 |      2149192 |            0 |         0 | INSERT INTO ENTITY(RES_ENT_ID, ENT_VERSION, ENT_STATE, FEATURES, MEMBER) VALUES(
+ 25001640 |  25001640 | 153380868 |    237123 |      1751128 |            0 |         0 | INSERT INTO DSRC_RECORD(DSRC_ID,RECORD_ID,ENT_SRC_KEY,JSON_DATA,CONFIG_ID,FIRST_
+ 38095514 | 275880008 | 151252512 |   4425426 |            0 |            0 |         0 | SELECT FEAT_HASH, FTYPE_ID, FEAT_DESC, VERSION, FELEM_VALUES, NUM_RES_ENT, NUM_R
+  1232695 | 100286163 | 140061880 |   4780796 |            0 |            0 |         0 | SELECT FEAT_HASH, FTYPE_ID, FEAT_DESC, VERSION, FELEM_VALUES, NUM_RES_ENT, NUM_R
+ 63877357 |  56193512 | 138075225 |   8930630 |            0 |            0 |         0 | SELECT ENT_SRC_KEY, DSRC_ID FROM OBS WHERE RES_ENT_ID=$1 ORDER BY ENT_SRC_KEY, D
+ 15790588 |  56325832 | 123341545 |   6734949 |            0 |            0 |         0 | SELECT FEAT_HASH, FTYPE_ID, RES_ENT_ID FROM CANDIDATE_KEY WHERE (FEAT_HASH,FTYPE
+  1924993 |  38499860 | 102396553 |     90215 |       978108 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+  1741235 |  38307170 | 102072192 |     59322 |       977491 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+  1939355 |  36847745 |  99801291 |    108838 |       925701 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+  1694943 |  35593803 |  96522307 |     72682 |       891301 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+ 52824794 |  52823584 |  90449566 |   5426990 |            0 |            0 |         0 | SELECT RES_REL_ID, LAST_ERRULE_ID, IS_DISCLOSED, IS_AMBIGUOUS, MATCH_KEY, MATCH_
+ 35032812 | 139986354 |  89854521 |   3530656 |            0 |            0 |         0 | SELECT FEAT_HASH, FTYPE_ID, FEAT_DESC, VERSION, FELEM_VALUES, NUM_RES_ENT, NUM_R
+  1447564 |  33293972 |  88937088 |     45534 |       848717 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+  1735078 |  31231404 |  84549293 |    126007 |       780058 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+  1289898 |  30957552 |  83815765 |     37685 |       786578 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+  2071576 |  35216792 |  83598907 |      1399 |       910572 |            0 |         0 | INSERT INTO LIB_FEAT AS T(FEAT_HASH,FTYPE_ID,FEAT_DESC,FELEM_VALUES,VERSION,NUM_
+  6703524 | 170163744 |  82142915 |   5523792 |            0 |            0 |         0 | SELECT FEAT_HASH, FTYPE_ID, RES_ENT_ID FROM CANDIDATE_KEY WHERE RES_ENT_ID IN ($
+  1248264 |  31206600 |  81968077 |     31701 |       788221 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+  1743627 |  29641659 |  80534828 |    143958 |       756761 |            0 |         0 | INSERT INTO CANDIDATE_KEY(FEAT_HASH,FTYPE_ID,RES_ENT_ID) VALUES($1,$2,$3),($4,$5
+  2053360 |  32853760 |  80349156 |      1289 |       889701 |            0 |         0 | INSERT INTO LIB_FEAT AS T(FEAT_HASH,FTYPE_ID,FEAT_DESC,FELEM_VALUES,VERSION,NUM_
+  2088693 |  31330395 |  79711091 |      1309 |       891695 |            0 |         0 | INSERT INTO LIB_FEAT AS T(FEAT_HASH,FTYPE_ID,FEAT_DESC,FELEM_VALUES,VERSION,NUM_
+(25 rows)
+
+
+=================== PER-TABLE DELTAS (tables touched by the run) ===================
+    relname     |    ins    |   upd    |   del    | hot_upd  | seq_scan |  idx_scan  | heap_read |  heap_hit  | idx_read 
+----------------+-----------+----------+----------+----------+----------+------------+-----------+------------+----------
+ candidate_key  | 511077660 |        0 |  4228277 |        0 |        0 |  947138983 |  15986242 |  745747905 | 16021688
+ lib_feat       | 413966226 | 58873198 |       14 | 58554040 |        0 | 3022197760 |  28389322 | 1722238979 |    17588
+ rel_ekey       |  37264948 |        0 | 13740138 |        0 |        0 |   97478956 |    111305 |  216582989 |    92274
+ entity         |  21272228 | 22660216 |   146747 |  3633274 |        0 |  523065593 |   9899500 |  729647295 |     2108
+ relate         |  18632474 |  8147446 |  6870069 |  3582452 |        0 |   86397177 |  10345116 |  206189789 |   549968
+ dsrc_record    |  25001640 |  6538616 |        0 |  3031132 |        0 |  155182000 |   6926501 |  799974485 |    30245
+ obs            |  25001577 |  4003662 |        0 |   710169 |        0 |  358357721 |  18147847 | 1069620927 |   109305
+ sys_eval_queue |   6538838 |        0 |  6538107 |        0 |        0 |   20346965 |    253364 |  113428512 |        7
+ sys_sequence   |         0 |     9629 |        0 |     9591 |        0 |      86267 |        20 |     855684 |        2
+ snap_statement |        49 |        0 |        0 |        0 |        0 |          0 |         0 |         49 |        0
+ sys_codes_used |        29 |        0 |        7 |        0 |        0 |      37448 |         0 |      37408 |        2
+ snap_table     |        15 |        0 |        0 |        0 |        0 |          0 |         0 |         14 |        0
+ snap_scalar    |        14 |        0 |        0 |        0 |        0 |          0 |         0 |         13 |        0
+(13 rows)
+
