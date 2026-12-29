@@ -16,6 +16,34 @@ Heck, it may not even be appropriate for your application of Senzing!
 
 For use in testing versions of Senzing located on the staging server.
 
+### Senzing license
+
+Before launching a stack, store your Senzing license in
+[AWS Secrets Manager](https://console.aws.amazon.com/secretsmanager/listsecrets),
+in the same account and region as the stack.
+The license isn't a stack parameter,
+because AWS CloudFormation limits a parameter to 4,096 bytes and shows it to anyone who can view the stack.
+
+1. Save the base64 license string in a file. Example: `senzing-license.txt`
+1. Create the secret and print its ARN:
+
+    ```console
+    aws secretsmanager create-secret \
+      --name senzing-license \
+      --secret-string file://senzing-license.txt \
+      --query ARN --output text
+    ```
+
+1. Use the ARN for the **SenzingLicenseSecretArn** parameter.
+   One secret can be used by many stacks.
+
+If you use the AWS console, choose "Other type of secret" and paste the license in the "Plaintext" tab.
+Keep the default encryption key, `aws/secretsmanager`.
+The templates don't grant access to any other key.
+
+Changing the secret doesn't change a stack that is already running.
+To give a running stack a new license, create another secret and update the stack with its ARN.
+
 ### Launch AWS Cloudformation
 
 1. :thinking: **Warning:** This Cloudformation deployment will accrue AWS costs.
@@ -42,6 +70,7 @@ For use in testing versions of Senzing located on the staging server.
          1. Enter the version of `senzingapi` you want to test.
             Example: `2.5.0-21104`
          1. Accept the End User License Agreement
+         1. Enter the ARN of the secret that holds your [Senzing license](#senzing-license)
       1. In **Security**
          1. Enter your email address. Example: `me@example.com`
    1. Other parameters are optional.
