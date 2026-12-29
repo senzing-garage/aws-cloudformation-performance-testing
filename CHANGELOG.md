@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Senzing engine configuration, which holds the license and the database password,
   is kept in AWS Secrets Manager instead of an AWS Systems Manager parameter and the ECS task definitions.
 
+### Fixed in Unreleased
+
+- All templates launch in AWS accounts that require the `ecs:TagResource` permission to start a tagged task.
+
 ## [1.0.1] - yyyy-mm-dd
 
 ### Added to 1.0.1

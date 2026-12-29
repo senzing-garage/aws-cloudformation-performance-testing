@@ -824,6 +824,15 @@ Resources:
             Effect: Allow
             Resource:
               - "*"
+          # RunTask adds tags, and AWS can require this permission for that.
+          - Action:
+              - ecs:TagResource
+            Condition:
+              StringEquals:
+                ecs:CreateAction: RunTask
+            Effect: Allow
+            Resource:
+              - "*"
         Version: "2012-10-17"
       Roles:
         - !Ref IamRoleApiServer
