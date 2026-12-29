@@ -1,3 +1,37 @@
+20261228  --  25M distsql RE-RUN on 5.0.0.26362 (engine PR #3220 / GDEV-5465) vs the 20261226 distsql 5.0.0.26357 run: abandoned-reeval fix
+======================================================================================================================
+Build:                          |  5.0.0.26357   |  5.0.0.26362   |
+Store port:                     |  distsql       |  distsql #3220 |
+Driver:                         | combined (20%) | combined (20%) |
+Number of records:              |    25 M        |    25 M        |
+Peak:                           |  3567          |  3924          |
+Average over entire run:        |  2572 (*)      |  2441 (*)      |
+Time to load:                   |     2.69 hours |     2.84 hours |
+Redo tail after input empty:    |    ~30 min     |    ~10 min     |
+Total (start -> redo empty):    |    ~3.19 hours |    ~3.00 hours |
+Records in dead-letter queue:   |    25          |     0          |
+Unresolved (orphans):           |     0          |     0          |
+Total Billed read RW IOPS:      |   1,789,229    |   2,324,620    |
+Total Billed write IOPS:        |  66,137,241    |  66,650,733    |
+Max loader / redoer tasks:      |   84 combined  |   77 combined  |
+Notes:                          | db.r6i.8xlarge | db.r6i.8xlarge |
+                                | advisory lock  | advisory lock  |
+                                | v5/G8 distsql  | + engine #3220 |
+======================================================================================================================
+(*) the combined pool also ran redo during the load (effective share ~0.19), so its add rate is lower and its load phase longer.
+PR #3220 (GDEV-5465) LANDS THE FIX AT SCALE. The first distsql run's two engine flags are GONE: ABANDONING reevaluations 553 -> 0, and the
+25 super-entity DLQ retry-timeouts (SENZ0010) -> 0. Equal integrity: validate-distsql q1/q2 = 0/0, dsrc_record 25,000,000, entity 21,124,120
+(26357: 21,124,135), relate 11,762,041 (11,786,297). Transaction churn dropped sharply: xact_rollback 112,350 -> 15,733 (7x), db.deadlocks
+27 -> 11, client-visible 55P03 300 -> 236; redo tail shortened ~30 -> ~10 min; ~6.54M redos processed, none abandoned; sys_eval_queue 0.
+CORRUPTION_FOUND 0, CRITICAL/FATAL 0, SENZ0010 0; cache hit 99.67%. Throughput within run-to-run variance (avg 2,441 vs 2,572, -5%; peak
+HIGHER 3,924 vs 3,567); writes essentially identical (66.65M vs 66.14M Sigma/min) while read IOPS ran ~30% higher (2.32M vs 1.79M). ONE
+RESIDUAL to watch (flagged to Brian): 5 entities with ENT_STATE<>0 at capture (26357: 6) while the redo queue is drained -- tiny, nothing
+abandoned, but ENT_STATE handling is the #3220 code path. Same driver commit 82ca2b3f as 26357 (only the engine .deb changed); apiVersion
+5.0.0.26362 confirmed under load, writePool.kind=distsql. Full consumer logs captured this time (log group DeletionPolicy Retain):
+data/consumer-logs-26362.txt.gz + data/CAPTURE-for-brian-pr3220.md.
+  Full detail: results/20261228-25M-provisioned-r6i-8xlarge-single-senzing-5.0.0.26362-combined-consumer-distsql-advisory/.
+
+
 20261225/26  --  FIRST v5 (G8 / 5.0.0.26357) 25M single DB: legacysql vs distsql store ports, COMBINED driver, vs 4.5 (4.5.0.26288) / 4.6 (4.6.0.26357)
 ======================================================================================================================
 Build:                          |  4.5.0.26288   |  4.6.0.26357   |  5.0.0.26357   |  5.0.0.26357   |
