@@ -1,0 +1,86 @@
+# Brian's Aurora lag-reporting diagnostics (GDEV-5432) — captured 2026-12-29
+# Stack perf-dsql-ro-diag (throwaway), build 5.0.0.26362, Aurora PostgreSQL 17.5 (aurora_version 17.5.7).
+# Run from the bastion as DB user senzing, each query separately (ON_ERROR_STOP=0), writer instance then reader.
+# Writer = core1 (...s1i3kf4xgh1j), Reader = core2 (...hkb0rwlq08fg). Verbatim output; no credentials present.
+
+################ WRITER  (perf-dsql-ro-diag-rdsdbinstancecore1-s1i3kf4xgh1j.cpxzlu10bixk.us-east-2.rds.amazonaws.com) ################
+---- SELECT version(), aurora_version();
+version|aurora_version
+PostgreSQL 17.5 on x86_64-pc-linux-gnu, compiled by x86_64-pc-linux-gnu-gcc (GCC) 10.5.0, 64-bit|17.5.7
+(1 row)
+
+---- SELECT aurora_db_instance_identifier();
+aurora_db_instance_identifier
+perf-dsql-ro-diag-rdsdbinstancecore1-s1i3kf4xgh1j
+(1 row)
+
+---- SELECT * FROM aurora_replica_status();
+server_id|session_id|durable_lsn|highest_lsn_rcvd|current_read_lsn|cur_replay_latency_in_usec|active_txns|is_current|last_transport_error|last_error_timestamp|last_update_timestamp|feedback_xmin|feedback_epoch|replica_lag_in_msec|log_stream_speed_in_kib_per_second|log_buffer_sequence_number|oldest_read_view_trx_id|oldest_read_view_lsn|pending_read_ios|read_ios|iops|cpu
+perf-dsql-ro-diag-rdsdbinstancecore1-s1i3kf4xgh1j|MASTER_SESSION_ID|101585932|||||t|0||||||0|1884|||0|1724|0|0.1561524
+perf-dsql-ro-diag-rdsdbinstancecore2-hkb0rwlq08fg|5e444d34-f537-4fd0-bb9d-65c5a7c28114|101585926|101585929|101585921|0|0|t|0||2026-12-29 18:01:59+00|10011|0|16|0.4585258491508491|1885|0|101585921|0|822|0|0.24984385
+(2 rows)
+
+---- SELECT pg_is_in_recovery();
+pg_is_in_recovery
+f
+(1 row)
+
+---- SELECT inet_server_addr(), inet_server_port();
+inet_server_addr|inet_server_port
+10.0.10.50|5432
+(1 row)
+
+---- SELECT pg_last_wal_receive_lsn();
+ERROR:  Function pg_last_xlog_receive_location() is currently not supported for Aurora
+
+---- SELECT pg_last_wal_replay_lsn();
+ERROR:  Function pg_last_xlog_replay_location() is currently not supported for Aurora
+
+---- SELECT pg_last_xact_replay_timestamp();
+ERROR:  Function pg_last_xact_replay_timestamp() is currently not supported for Aurora
+
+---- SELECT pg_current_wal_insert_lsn();
+ERROR:  wal_level must be set to 'logical'
+HINT:  WAL control functions cannot be executed when wal_level < logical.
+
+################ READER  (perf-dsql-ro-diag-rdsdbinstancecore2-hkb0rwlq08fg.cpxzlu10bixk.us-east-2.rds.amazonaws.com) ################
+---- SELECT version(), aurora_version();
+version|aurora_version
+PostgreSQL 17.5 on x86_64-pc-linux-gnu, compiled by x86_64-pc-linux-gnu-gcc (GCC) 10.5.0, 64-bit|17.5.7
+(1 row)
+
+---- SELECT aurora_db_instance_identifier();
+aurora_db_instance_identifier
+perf-dsql-ro-diag-rdsdbinstancecore2-hkb0rwlq08fg
+(1 row)
+
+---- SELECT * FROM aurora_replica_status();
+server_id|session_id|durable_lsn|highest_lsn_rcvd|current_read_lsn|cur_replay_latency_in_usec|active_txns|is_current|last_transport_error|last_error_timestamp|last_update_timestamp|feedback_xmin|feedback_epoch|replica_lag_in_msec|log_stream_speed_in_kib_per_second|log_buffer_sequence_number|oldest_read_view_trx_id|oldest_read_view_lsn|pending_read_ios|read_ios|iops|cpu
+perf-dsql-ro-diag-rdsdbinstancecore1-s1i3kf4xgh1j|MASTER_SESSION_ID|101585932|||||t|0||2026-12-29 18:02:01+00||||0|1888|||0|1730|0|1.0608424
+perf-dsql-ro-diag-rdsdbinstancecore2-hkb0rwlq08fg|5e444d34-f537-4fd0-bb9d-65c5a7c28114|101585938|101585938|101585938|21019|0|t|0|||10015|0|16|0.559986888111888|1889|0|101585938|0|822|0|0.6246096
+(2 rows)
+
+---- SELECT pg_is_in_recovery();
+pg_is_in_recovery
+t
+(1 row)
+
+---- SELECT inet_server_addr(), inet_server_port();
+inet_server_addr|inet_server_port
+10.0.10.8|5432
+(1 row)
+
+---- SELECT pg_last_wal_receive_lsn();
+ERROR:  Function pg_last_xlog_receive_location() is currently not supported for Aurora
+
+---- SELECT pg_last_wal_replay_lsn();
+ERROR:  Function pg_last_xlog_replay_location() is currently not supported for Aurora
+
+---- SELECT pg_last_xact_replay_timestamp();
+ERROR:  Function pg_last_xact_replay_timestamp() is currently not supported for Aurora
+
+---- SELECT pg_current_wal_insert_lsn();
+ERROR:  recovery is in progress
+HINT:  WAL control functions cannot be executed during recovery.
+
+=== wrote /tmp/aurora-diag-out.txt ===
