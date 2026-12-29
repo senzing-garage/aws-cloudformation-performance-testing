@@ -103,7 +103,8 @@ If it's just psql/analytics, skip this. If it runs Senzing (API server, tools):
   ```
   (Add `"ER": {"ENTITY_LOCK_MODE": "ADVISORY"}` only if you need to match the write-side config; for read/query it's irrelevant.)
 - **Match the Senzing engine version** that built the DB — `<fill-in: e.g. 4.4.0.26167>` (pin the image tag/digest). The on-DB config/schema (`SYS_CFG`, feature tables) is version-tied; a mismatched *major* version can be incompatible.
-- **License**: `SenzingLicenseAsBase64` (required for >100k records).
+- **License**: `SenzingLicenseSecretArn`, the ARN of the AWS Secrets Manager secret that holds the license.
+  See [Senzing license](../README.md#senzing-license).
 
 ---
 
@@ -116,6 +117,6 @@ If it's just psql/analytics, skip this. If it runs Senzing (API server, tools):
 - [ ] `SubnetPrivate1`, `SubnetPrivate2`
 - [ ] `Ec2SecurityGroupInternal`
 - [ ] Senzing image tag/digest that built the DB (for version match)
-- [ ] Senzing license (base64)
+- [ ] ARN of the secret that holds the Senzing license
 
 Constants (don't change unless the template changed): DB name `G2`, user `senzing`, port `5432`, engine `aurora-postgresql`.

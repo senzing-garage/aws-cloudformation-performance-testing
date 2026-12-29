@@ -26,7 +26,7 @@ Metadata:
           default: Senzing installation
         Parameters:
           - RecordMax
-          - SenzingLicenseAsBase64
+          - SenzingLicenseSecretArn
       - Label:
           default: Security
         Parameters:
@@ -72,10 +72,10 @@ Metadata:
         default: 'Optional: Would you like to have an initial set of data imported?'
       # RunDataEncryption:
       #   default: "Optional: Would you like to run with data encryption enabled?"
-      SenzingLicenseAsBase64:
+      SenzingLicenseSecretArn:
         default: >-
-          The Senzing Evaluation comes with 100k free records of entity resolution.
-          If using more than 100k records, please input base 64 encoded license string.
+          Required: Provide the ARN of the AWS Secrets Manager secret
+          that holds your Senzing license in base64 format.
 
 # -----------------------------------------------------------------------------
 # Parameters
@@ -182,11 +182,10 @@ Parameters:
   #   Description: "Help: https://hub.senzing.com/aws-cloudformation-ecs/aws-cloudformation-ecs-staging-simple-100M/#rundataencryption"
   #   Type: String
 
-  SenzingLicenseAsBase64:
-    #   AllowedPattern: ' ^$|[^-A-Za-z0-9+\/=\s]|=[^=]|={3,}$'
-    ConstraintDescription: 'Must contain only Base64 characters. see https://hub.senzing.com/aws-cloudformation-ecs/aws-cloudformation-ecs-staging-simple-100M/#senzinglicenseasbase64'
-    Default: '_'
-    Description: 'Help: https://hub.senzing.com/aws-cloudformation-ecs/aws-cloudformation-ecs-staging-simple-100M/#senzinglicenseasbase64'
+  SenzingLicenseSecretArn:
+    AllowedPattern: '^arn:aws[a-zA-Z-]*:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$'
+    ConstraintDescription: 'Must be the ARN of an AWS Secrets Manager secret'
+    Description: 'Help: https://github.com/senzing-garage/aws-cloudformation-performance-testing#senzing-license'
     Type: String
 
 # -----------------------------------------------------------------------------
@@ -202,14 +201,6 @@ Rules:
             - !Ref CognitoAdminEmail
             - '_'
         AssertDescription: 'Entering initial user email address is required to proceed'
-
-  ConfirmSenzingLicenseAsBase64:
-    Assertions:
-      - Assert: !Not
-          - !Equals
-            - !Ref SenzingLicenseAsBase64
-            - '_'
-        AssertDescription: 'Senzing license in base64 format is required.'
 
 # -----------------------------------------------------------------------------
 # Mappings
@@ -393,17 +384,18 @@ Conditions:
 # us-east-2a and then us-east-2b had no db.r6i.24xlarge capacity. Compute (consumer/redoer in Private1) and the three DB
 # writers stay co-located in one AZ (2c).
 Resources:
-  # -- Ssm -----------------------------------------------------------------
+  # -- Secrets -------------------------------------------------------------
 
-  # https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-ssm-parameter.html
-  # AWS Console: https://console.aws.amazon.com/systems-manager/parameters > Search for {stack}
+  # https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-secretsmanager-secret.html
+  # AWS Console: https://console.aws.amazon.com/secretsmanager/listsecrets > Search for {stack}
 
-  SsmParameterSenzingEngineConfigurationJson:
+  SecretSenzingEngineConfigurationJson:
     Properties:
-      Name: !Sub '${AWS::StackName}-ssm-parameter-senzing-engine-configuration-json'
-      Type: String
-      Value: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigJSON
-    Type: AWS::SSM::Parameter
+      Description: !Sub '${AWS::StackName} Senzing engine configuration JSON'
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-secret-senzing-engine-configuration-json'
+    Type: AWS::SecretsManager::Secret
 
   # -- Iam -----------------------------------------------------------------
 
@@ -740,6 +732,46 @@ Resources:
         Version: '2012-10-17'
       Roles:
         - !Ref IamRoleLambda
+    Type: AWS::IAM::Policy
+
+  IamPolicySecretsLambda:
+    Properties:
+      PolicyName: !Sub '${AWS::StackName}-iam-policy-secrets-lambda'
+      PolicyDocument:
+        Statement:
+          - Action:
+              - secretsmanager:GetSecretValue
+            Effect: Allow
+            Resource:
+              - !Ref SenzingLicenseSecretArn
+          - Action:
+              - secretsmanager:PutSecretValue
+            Effect: Allow
+            Resource:
+              - !Ref SecretSenzingEngineConfigurationJson
+        Version: '2012-10-17'
+      Roles:
+        - !Ref IamRoleLambda
+    Type: AWS::IAM::Policy
+
+  IamPolicySecretsTasks:
+    Properties:
+      PolicyName: !Sub '${AWS::StackName}-iam-policy-secrets-tasks'
+      PolicyDocument:
+        Statement:
+          - Action:
+              - secretsmanager:GetSecretValue
+            Effect: Allow
+            Resource:
+              - !Ref SecretSenzingEngineConfigurationJson
+        Version: '2012-10-17'
+      Roles:
+        - !Ref IamRoleApiServer
+        - !Ref IamRoleG2ConfigTool
+        - !Ref IamRoleInitPostgres
+        - !Ref IamRoleRedoer
+        - !Ref IamRoleSshd
+        - !Ref IamRoleStreamLoader
     Type: AWS::IAM::Policy
 
   IamPolicySqsConsumer:
@@ -2254,6 +2286,7 @@ Resources:
         ZipFile: |
           #!/usr/bin/env python3
 
+          import boto3
           import cfnresponse
           import json
           import logging
@@ -2296,7 +2329,9 @@ Resources:
                       if database_host_core == database_host_res == database_host_libfeat:
                           db_config = 'Single'
                       logger.info(f"db_config={db_config} enable_read_only_connection={enable_read_only_connection}")
-                      license_string = properties.get('SenzingLicenseAsBase64', '')
+                      secrets_manager = boto3.client('secretsmanager')
+                      license_secret = secrets_manager.get_secret_value(SecretId=properties['SenzingLicenseSecretArn'])
+                      license_string = ''.join(license_secret['SecretString'].split())
                       if db_config == 'Single':
                           read_only_block = ''
                           if enable_read_only_connection:
@@ -2305,7 +2340,7 @@ Resources:
                                     f'        "READ_ONLY_CONNECTION": "postgresql://{database_user_name}:{database_password}@{database_host_reader}:{database_port_reader}:{database_name}",'
                                     f'        "READ_ONLY_CONNECTIONS": "{read_only_connections}"'
                               )
-                          response_data["ConfigJSON"] = (
+                          config_json = (
                                 '{'
                                 '    "PIPELINE": {'
                                 '        "CONFIGPATH": "/etc/opt/senzing",'
@@ -2321,7 +2356,7 @@ Resources:
                                 f'{er_block}'
                                 '}')
                       else:
-                          response_data["ConfigJSON"] = (
+                          config_json = (
                                 '{'
                                 '    "PIPELINE": {'
                                 '        "CONFIGPATH": "/etc/opt/senzing",'
@@ -2349,6 +2384,12 @@ Resources:
                                 '    }'
                                 f'{er_block}'
                                 '}')
+
+                      # A custom resource can return at most 4,096 bytes, which is too small for this configuration.
+                      # So keep the configuration in Secrets Manager and return only where it is.
+
+                      config_secret = secrets_manager.put_secret_value(SecretId=properties['ConfigSecretArn'], SecretString=config_json)
+                      response_data["ConfigSecretValueFrom"] = f"{config_secret['ARN']}:::{config_secret['VersionId']}"
               except Exception as e:
                   logger.error(e)
                   traceback.print_exc()
@@ -2538,6 +2579,8 @@ Resources:
 
   LambdaRunnerSenzingEngineConfigurationJson:
     DependsOn:
+      - IamPolicySecretsLambda
+      - IamPolicySecretsTasks
       - DbInstanceCore1Ready
       - DbClusterCoreReady
       - DbInstanceRes1Ready
@@ -2545,6 +2588,7 @@ Resources:
       - DbInstanceLibfeat1Ready
       - DbClusterLibfeatReady
     Properties:
+      ConfigSecretArn: !Ref SecretSenzingEngineConfigurationJson
       DatabaseHostCore: !GetAtt RdsDbClusterCore.Endpoint.Address
       DatabaseHostLibfeat: !GetAtt RdsDbClusterLibfeat.Endpoint.Address
       DatabaseHostRes: !GetAtt RdsDbClusterRes.Endpoint.Address
@@ -2567,7 +2611,7 @@ Resources:
         - IfEnableReadOnlyConnection
         - !Ref RdsDbInstanceCore2
         - !Ref AWS::NoValue
-      SenzingLicenseAsBase64: !Ref SenzingLicenseAsBase64
+      SenzingLicenseSecretArn: !Ref SenzingLicenseSecretArn
       ServiceToken: !GetAtt LambdaFunctionSenzingEngineConfigurationJson.Arn
       Tags:
         - Key: Name
@@ -3030,8 +3074,6 @@ Resources:
               Value: all
             - Name: SENZING_API_SERVER_ENABLE_ADMIN
               Value: 'true'
-            - Name: SENZING_API_SERVER_INIT_JSON
-              Value: !GetAtt SsmParameterSenzingEngineConfigurationJson.Value
             - Name: SENZING_API_SERVER_PORT
               Value: '8250'
             - Name: SENZING_API_SERVER_SKIP_ENGINE_PRIMING
@@ -3044,8 +3086,6 @@ Resources:
               Value: 'false'
             - Name: SENZING_API_SERVER_VERBOSE
               Value: 'false'
-            - Name: SENZING_ENGINE_CONFIGURATION_JSON
-              Value: !GetAtt SsmParameterSenzingEngineConfigurationJson.Value
             - Name: SENZING_SQS_LOAD_QUEUE_URL
               Value: !If [IfUsingQueues, !Ref SqsInput, '']
             - Name: SENZING_SQS_INFO_QUEUE_URL
@@ -3065,6 +3105,11 @@ Resources:
               Protocol: tcp
           Privileged: false
           ReadonlyRootFilesystem: false
+          Secrets:
+            - Name: SENZING_API_SERVER_INIT_JSON
+              ValueFrom: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigSecretValueFrom
+            - Name: SENZING_ENGINE_CONFIGURATION_JSON
+              ValueFrom: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigSecretValueFrom
       Cpu: '2048'
       ExecutionRoleArn: !GetAtt IamRoleApiServer.Arn
       Family: !Sub '${AWS::StackName}-task-definition-api-server'
@@ -3086,8 +3131,6 @@ Resources:
             - '-c'
             - 'echo "${SENZING_G2CONFIG_GTC}" >> /tmp/G2Config.gtc; /opt/senzing/er/bin/sz_configtool -f /tmp/G2Config.gtc'
           Environment:
-            - Name: SENZING_ENGINE_CONFIGURATION_JSON
-              Value: !GetAtt SsmParameterSenzingEngineConfigurationJson.Value
             - Name: SENZING_G2CONFIG_GTC
               Value: |
                 addDataSource CUSTOMERS
@@ -3105,6 +3148,9 @@ Resources:
           Name: g2configtool
           Privileged: false
           ReadonlyRootFilesystem: false
+          Secrets:
+            - Name: SENZING_ENGINE_CONFIGURATION_JSON
+              ValueFrom: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigSecretValueFrom
       Cpu: '2048'
       ExecutionRoleArn: !GetAtt IamRoleG2ConfigTool.Arn
       Family: !Sub '${AWS::StackName}-task-definition-g2configtool'
@@ -3163,8 +3209,6 @@ Resources:
     Properties:
       ContainerDefinitions:
         - Environment:
-            - Name: SENZING_ENGINE_CONFIGURATION_JSON
-              Value: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigJSON
             - Name: LC_CTYPE
               Value: en_US.utf8
             - Name: SENZING_SUBCOMMAND
@@ -3182,6 +3226,9 @@ Resources:
           Name: postgresinit
           Privileged: false
           ReadonlyRootFilesystem: false
+          Secrets:
+            - Name: SENZING_ENGINE_CONFIGURATION_JSON
+              ValueFrom: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigSecretValueFrom
       Cpu: '512'
       ExecutionRoleArn: !GetAtt IamRoleInitPostgres.Arn
       Family: !Sub '${AWS::StackName}-task-definition-init-postgres-configuration'
@@ -3199,8 +3246,6 @@ Resources:
     Properties:
       ContainerDefinitions:
         - Environment:
-            - Name: SENZING_ENGINE_CONFIGURATION_JSON
-              Value: !GetAtt SsmParameterSenzingEngineConfigurationJson.Value
             - Name: SENZING_EXIT_ON_THREAD_TERMINATION
               Value: 'true'
             - Name: SENZING_GOVERNOR_CHECK_TIME_INTERVAL_IN_SECONDS
@@ -3226,6 +3271,9 @@ Resources:
           Name: redoer
           Privileged: false
           ReadonlyRootFilesystem: false
+          Secrets:
+            - Name: SENZING_ENGINE_CONFIGURATION_JSON
+              ValueFrom: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigSecretValueFrom
       # Sized to match Azure (2 vCPU / 4 GB / 20 threads) for cross-cloud
       # apples-to-apples comparison. May 2026 graphs showed prior 4 vCPU / 30 GB
       # was running at ~25% CPU and ~3% memory utilization - way oversized.
@@ -3251,8 +3299,6 @@ Resources:
         - Environment:
             - Name: ROOT_PASSWORD
               Value: !GetAtt LambdaRunnerSshPassword.RandomString
-            - Name: SENZING_ENGINE_CONFIGURATION_JSON
-              Value: !GetAtt SsmParameterSenzingEngineConfigurationJson.Value
             - Name: SENZING_SKIP_DATABASE_PERFORMANCE_TEST
               Value: 'true'
           Essential: true
@@ -3270,6 +3316,9 @@ Resources:
           Name: sshd
           Privileged: false
           ReadonlyRootFilesystem: false
+          Secrets:
+            - Name: SENZING_ENGINE_CONFIGURATION_JSON
+              ValueFrom: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigSecretValueFrom
       Cpu: '2048'
       ExecutionRoleArn: !GetAtt IamRoleSshd.Arn
       Family: !Sub '${AWS::StackName}-task-definition-sshd'
@@ -3289,8 +3338,6 @@ Resources:
     Properties:
       ContainerDefinitions:
         - Environment:
-            - Name: SENZING_ENGINE_CONFIGURATION_JSON
-              Value: !GetAtt SsmParameterSenzingEngineConfigurationJson.Value
             - Name: SENZING_DELAY_IN_SECONDS
               Value: '900'
             - Name: SENZING_DELAY_RANDOMIZED
@@ -3324,6 +3371,9 @@ Resources:
           Name: consumer
           Privileged: false
           ReadonlyRootFilesystem: false
+          Secrets:
+            - Name: SENZING_ENGINE_CONFIGURATION_JSON
+              ValueFrom: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigSecretValueFrom
       # Sized to match Azure (2 vCPU / 4 GB / 20 threads) for cross-cloud
       # apples-to-apples comparison. May 2026 graphs showed prior 4 vCPU / 30 GB
       # was running at ~25% CPU and ~3% memory utilization - way oversized.
