@@ -1,3 +1,41 @@
+20261230  --  25M distsql READ-OFFLOAD run 1 on 5.0.0.26364 (engine PR #3271 / GDEV-5432) vs writer-only distsql 5.0.0.26362: read-offload works on Aurora
+======================================================================================================================
+Build:                          |  5.0.0.26362   |  5.0.0.26364   |
+Store port:                     |    distsql     |  distsql +RO   |
+Driver:                         | combined (20%) | combined (20%) |
+Number of records:              |      25 M      |      25 M      |
+Peak:                           |      3924      |      4015      |
+Average over entire run:        |    2441 (*)    |    3060 (*)    |
+Time to load:                   |   2.84 hours   |   2.27 hours   |
+Redo tail after input empty:    |    ~10 min     |    ~22 min     |
+Total (start -> redo empty):    |  ~3.00 hours   |  ~2.64 hours   |
+Records in dead-letter queue:   |       0        |       0        |
+Unresolved (orphans):           |       0        |       0        |
+Total Billed read RW IOPS:      |   2,324,620    |  496,888 (W)   |
+Total Billed write IOPS:        |   66,650,733   |   64,812,088   |
+Max loader / redoer tasks:      |  77 combined   |  112 combined  |
+Notes:                          | db.r6i.8xlarge | db.r6i.8xlarge |
+                                | advisory lock  | advisory lock  |
+                                | read-offld OFF | READ-OFFLD ON  |
+                                | distsql #3220  | #3271 GDEV5432 |
+======================================================================================================================
+(*) the combined pool also ran redo during the load (effective share ~0.19), so its add rate is lower and its load phase longer.
+(W) writer read IOPS; the two Aurora readers ADDITIONALLY served 258,308 Sigma/min (Core1 127,788 + Core3 130,520), zero writes --
+    so writer read IOPS fell -79% as reads moved off the writer to the replicas.
+GDEV-5432 MAKES DISTSQL READ-OFFLOAD WORK ON AURORA. The 26362 read-offload attempt crash-looped every consumer (SENZ1001 on the pre-PG10
+pg_last_xlog_receive_location lag probe); 26364 (distsql+aurorapostgresql:// scheme, Aurora CLUSTER endpoint alone, 2 steady readers) ran
+clean. replicaReadsServed 145,528,000, replicaReadsLagGated 9,500 (~0.0065%), standbyVerdict "standby" throughout, 0 crashes, 0
+standby/lag-check warning lines. Integrity clean: validate-distsql q1/q2 = 0/0, dsrc_record 25,000,000, obs 24,999,937, entity 21,124,363,
+relate 11,875,693, sys_eval_queue 0. I/O SHIFT (the clean, attributable result): writer read IOPS -79% (2,324,620 -> 496,888 Sigma/min)
+while the two readers took 258,308 Sigma/min, balanced (127,788 / 130,520), zero writes; writer write IOPS ~unchanged (66.65M -> 64.81M) --
+no write-side regression. lagcheck non-master role: writer 0 / reader 129ms from aurora_replica_status(), no permission error. Throughput
+FASTER (avg 3,060 vs 2,441, +25%; peak 4,015 vs 3,924) BUT the engine build also changed (26362->26364), so NOT attributed to read-offload
+alone. TWO RESIDUALS flagged to Brian (both zero-loss): entity ENT_STATE<>0 at capture 5 -> 22; transaction churn up (db.deadlocks 11 -> 42,
+xact_rollback 15,733 -> 83,219, all retried). CORRUPTION_FOUND 0, SENZ0010 0, CRITICAL/FATAL 0; 55P03 795; cache hit 99.69%. apiVersion
+5.0.0.26364, writePool.kind=distsql. Run 2 (add/remove reader + failover) next.
+  Full detail: results/20261230-25M-provisioned-r6i-8xlarge-single-senzing-5.0.0.26364-combined-consumer-distsql-readoffload-advisory/.
+
+
 20261228  --  25M distsql RE-RUN on 5.0.0.26362 (engine PR #3220 / GDEV-5465) vs the 20261226 distsql 5.0.0.26357 run: abandoned-reeval fix
 ======================================================================================================================
 Build:                          |  5.0.0.26357   |  5.0.0.26362   |
