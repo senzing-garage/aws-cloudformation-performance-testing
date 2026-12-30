@@ -1,0 +1,62 @@
+# aurora_stat_system_waits() on the writer (Core2), cumulative since instance boot.
+# Captured at end of 25M distsql read-offload run 1 (5.0.0.26364), before any restart.
+# wait_time is in microseconds. NOTE: Client:ClientRead (connection idle between
+# statements) and the Activity:* rows (background-process idle loops) are NOT
+# bottlenecks and are excluded from the contention percentages below.
+#
+# Real contention ranking (wait_time converted to seconds, % of non-idle wait):
+#   LWLock:BufferContent          3,460,244 s   37.5%   hot-page contention (INSERT ENTITY/OBS/DSRC_RECORD, UPDATE ENTITY)
+#   Lock:Extend                   2,222,610 s   24.1%   relation-extension (CANDIDATE_KEY + big append tables)
+#   IO:DataFileRead               1,149,385 s   12.5%
+#   IO:AuroraStorageLogAllocate     734,048 s    8.0%
+#   LWLock:LockManager              484,976 s    5.3%
+#   IPC:ProcarrayGroupUpdate        429,659 s    4.7%   group-commit (COMMIT; pg_advisory_unlock_all())
+#   LWLock:BufferMapping            414,539 s    4.5%
+#   Lock:Tuple                      227,307 s    2.5%   row-lock contention (hot rows: LIB_FEAT counters / hot entities)
+#   Lock:Transactionid               55,006 s    0.6%
+#   Lock:Advisory                     5,380 s    0.06%  <- advisory-lock mode is NOT itself a big waiter
+# BufferContent + Extend = ~62% of all non-idle wait.
+#
+# Raw output:
+ type_name |           event_name           |   waits    |   wait_time
+-----------+--------------------------------+------------+----------------
+ Client    | ClientRead                     |  809990915 | 15554180506267
+ LWLock    | BufferContent                  |   46489344 |  3460244253394
+ Lock      | Extend                         |   11094264 |  2222609984094
+ IO        | DataFileRead                   |  110906219 |  1149384552988
+ IO        | AuroraStorageLogAllocate       | 3785927221 |   734047679380
+ LWLock    | LockManager                    |   17016419 |   484976097197
+ IPC       | ProcarrayGroupUpdate           |   24774470 |   429659297504
+ LWLock    | BufferMapping                  |    7743213 |   414539268302
+ Lock      | Tuple                          |     667170 |   227306519993
+ Lock      | Transactionid                  |     247961 |    55005753059
+ Activity  | WalWriterMain                  |     142488 |    28665583681
+ Activity  | AutovacuumMain                 |      60680 |    28661899573
+ Activity  | AuroraRuntimeMain              |       2866 |    28658600503
+ Activity  | CheckpointerMain               |        578 |    28584669433
+ Activity  | LogicalLauncherMain            |        163 |    28540269364
+ Activity  | AuroraServerlessMonitoringMain |    1105399 |    28106379290
+ LWLock    | ProcArray                      |    6866147 |    19682167164
+ Activity  | BgwriterHibernate              |      34625 |    18194379705
+ Timeout   | SpinDelay                      |    1662580 |    11772701866
+ LWLock    | XidGen                         |     375178 |     8690986497
+ IPC       | BufferIo                       |     331550 |     7959262266
+ Activity  | BgwriterMain                   |      34628 |     6971110435
+ Lock      | Advisory                       |      11676 |     5380417417
+ Timeout   | VacuumDelay                    |     329900 |     4876396665
+ IO        | XactSync                       |      43193 |     4370063988
+ IPC       | ParallelBitmapScan             |      88470 |     1335871215
+ IO        | DataFilePrefetch               |    9554869 |      641629539
+ Timeout   | VacuumTruncate                 |       6060 |      308674321
+ IPC       | ExecuteGather                  |       1214 |       52543672
+ IPC       | BgworkerShutdown               |        482 |       30500100
+ IO        | ControlFileWriteUpdate         |      20453 |       21937035
+ IPC       | CheckpointDelayStart           |       2020 |       21344010
+ LWLock    | SharedTidBitmap                |     140396 |       16676272
+ IO        | DsmAllocate                    |       1656 |       10317117
+ IPC       | ParallelFinish                 |        143 |        9605270
+ LWLock    | OidGen                         |        302 |        8774527
+ BufferPin | BufferPin                      |        272 |        7537555
+ LWLock    | ParallelQueryDSA               |        477 |        4687772
+ LWLock    | LockFastPath                   |        566 |        4013259
+ IO        | BuffileWrite                   |     643514 |        2881301
