@@ -24,7 +24,8 @@ AWSTemplateFormatVersion: 2010-09-09
 # Differences from the v5 LEGACYSQL template:
 #   1. STORE-PORT SELECTION = the SQL.CONNECTION URI SCHEME, nothing else:
 #        legacysql -> "postgresql://user:pass@host:port:dbname"            (legacy colon form)
-#        distsql   -> "distsql+postgresql://user:pass@host:port/dbname"    (modern path form; +reader,preferReadReplica)
+#        distsql   -> "distsql+postgresql://user:pass@host:port/dbname"    (modern path form; writer-only)
+#        distsql+read-offload on Aurora -> "distsql+aurorapostgresql://...@<cluster>/db?preferReadReplica=true"
 #      The engine binds the backend from the scheme (DistSqlResolutionBackend vs SqlResolutionBackend). Every tested CI
 #      config OMITS the "BACKEND" key and the "ER" block -> we drop both here (ENTITY_LOCK_MODE is removed/ignored in
 #      V5; both store ports always use advisory entity locks natively).
@@ -38,12 +39,15 @@ AWSTemplateFormatVersion: 2010-09-09
 #      The InitPostgresql/SenzingApiTools digests below already point at that rebuilt image (sha256:e2976e25…).
 #   3. NO at-rest encryption: the distsql (aggregate) backend REFUSES at-rest encryption (init-time refusal). The
 #      Single-DB branch never encrypts anyway — keep DataEncryption off.
-#   4. READ-OFFLOAD (distsql-native): run #1 is SINGLE-HOST (no reader) to isolate the store-port change from the
-#      replica variable. Setting EnableReadOnlyConnection=true adds the Aurora reader as a 2ND connection host +
-#      "?preferReadReplica=true" (NOT the v4 READ_ONLY_CONNECTION mechanism) so distsql offloads consulted reads to it.
+#   4. READ-OFFLOAD (distsql-native, Aurora): writer-only uses "distsql+postgresql://" against the cluster endpoint
+#      alone. Setting EnableReadOnlyConnection=true switches the scheme to "distsql+aurorapostgresql://" (STILL the
+#      cluster endpoint alone, NO reader host listed) + "?preferReadReplica=true": distsql finds the Aurora readers
+#      itself via aurora_replica_status() and spreads consulted reads over them, falling back to the writer if the
+#      lag check fails. Requires engine 5.0.0.26364+ (GDEV-5432) — the older two-host "distsql+postgresql://writer,
+#      reader" form crash-looped on Aurora (pre-PG10 lag probe). Read-offload provisions TWO readers (Core2+Core3).
 #
-#   PLAN: smoke-test 1M single-host first, then the 25M single-host run (apples-to-apples with the legacysql 25M);
-#   read-offload is a SEPARATE run #2 (flip EnableReadOnlyConnection=true).
+#   PLAN: writer-only 25M stays the apples-to-apples baseline. Read-offload = separate runs (EnableReadOnlyConnection
+#      =true): run 1 = plain load, 2 steady readers; run 2 = add/remove a reader + failover.
 # ====================================================================================================================
 
 Description: >-
@@ -321,22 +325,22 @@ Mappings:
       # StreamProducer: public.ecr.aws/senzing/stream-producer:1.8.7
       # WebApp: public.ecr.aws/senzing/entity-search-web-app:2.8.0
 
-      # senzing v5 (G8 / 5.0.0-26362, includes engine PR #3220/GDEV-5465) — PRIVATE ECR, perf account 511635769224 / us-east-2.
-      # Built + pushed 2026-12-24 (see memory v5-private-ecr-images). v5 must stay PRIVATE: no public ECR.
+      # senzing v5 (G8 / 5.0.0-26364, includes engine PR #3271/GDEV-5432 = Aurora read-offload) — PRIVATE ECR, perf acct 511635769224 / us-east-2.
+      # Rebuilt + pushed 2026-12-29 on the 26364 .deb (see memory v5-private-ecr-images). v5 must stay PRIVATE: no public ECR.
       ApiServer: public.ecr.aws/senzing/senzing-poc-server:staging
       # InitPostgresql now = the v5 TOOLS image (NOT init-database). The init task overrides EntryPoint/Command to run
       # `sz_dbtool create --apply` (schema) then `sz_setup_config` (default ER config). The v4 init-database image
       # bundles the 4.4.1 schema and CANNOT init a v5/G8 database.
-      InitPostgresql: 511635769224.dkr.ecr.us-east-2.amazonaws.com/senzingsdk-tools@sha256:323c0488dec9aa0a64b9b25895cfe9f53e8108687b6a9f89cc9a5581e83f7143
+      InitPostgresql: 511635769224.dkr.ecr.us-east-2.amazonaws.com/senzingsdk-tools@sha256:c172e01f39d77cd84a63e165d1cd686f5fc9535e7874cd21b659f93b19d3774f
       # Redoer is not deployed in this variant (Run.Redoer: No); left on the public v4 image (unused).
       Redoer: public.ecr.aws/senzing/sz_simple_redoer-v4@sha256:7ea3458d91b72abd407c3ff6f5c957456cb3ae863684ebf3d5b85db07999b115
-      # v5 tools image (senzingsdk-tools 5.0.0-26362): sz_dbtool, sz_setup_config, sz_configtool, sz_command, etc.
-      SenzingApiTools: 511635769224.dkr.ecr.us-east-2.amazonaws.com/senzingsdk-tools@sha256:323c0488dec9aa0a64b9b25895cfe9f53e8108687b6a9f89cc9a5581e83f7143
+      # v5 tools image (senzingsdk-tools 5.0.0-26364): sz_dbtool, sz_setup_config, sz_configtool, sz_command, etc.
+      SenzingApiTools: 511635769224.dkr.ecr.us-east-2.amazonaws.com/senzingsdk-tools@sha256:c172e01f39d77cd84a63e165d1cd686f5fc9535e7874cd21b659f93b19d3774f
       # Sshd stays on the public v4 image (version-agnostic shell/sshd sidecar).
       Sshd: public.ecr.aws/senzing/sshd@sha256:d074a31eab5a6583b03c9a6a4066dde82ede8d2b25ec0b56be9e68b65f4e3ae4
       # v5 combined load + redo driver (sz_sqs_combined_consumer-v5, BIN=sz_sqs_combined_consumer, WITH_POSTGRES=1), amd64.
       # Reads the SAME SENZING_ENGINE_CONFIGURATION_JSON as v4 and tiers it internally (settings_tiers.json).
-      StreamLoader: 511635769224.dkr.ecr.us-east-2.amazonaws.com/sz_sqs_combined_consumer-v5@sha256:c886db7aec589ccd040c7e6a3519110dd502c8d40b733702e478b236c93e1189
+      StreamLoader: 511635769224.dkr.ecr.us-east-2.amazonaws.com/sz_sqs_combined_consumer-v5@sha256:0e98c1ddcab73682c18f1e00583e98d373e7a1f903b8eab5f61b50c0ffe379f6
       # StreamProducer stays on the public v4 image (just pushes mapped JSON to SQS; version-agnostic).
       StreamProducer: public.ecr.aws/senzing/stream-producer:1.8.7
       WebApp: public.ecr.aws/senzing/entity-search-web-app:2.8.0
@@ -1584,6 +1588,30 @@ Resources:
       DBInstanceClass: !Ref DatabaseInstanceClass
     Type: AWS::RDS::DBInstance
 
+  # Second reader. The engine team's GDEV-5432 acceptance test wants a real Aurora
+  # cluster with >= 2 readers (distsql discovers both via aurora_replica_status()
+  # and spreads consulted reads across them). Both readers must be "available"
+  # before the engine starts; if none exist at start, reads stay on the writer
+  # until a restart. Co-located in AZ1 with the writer + Core2, same instance class.
+  RdsDbInstanceCore3:
+    Condition: IfEnableReadOnlyConnection
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBSubnetGroupName: !Sub
+        - '${StackNameAsLower}-db-subnet'
+        - StackNameAsLower: !GetAtt LambdaRunnerStackNameAsLower.OutputString
+      DBParameterGroupName:
+        Ref: RdsDbParameterGroup
+      EnablePerformanceInsights: true
+      Engine: aurora-postgresql
+      DBClusterIdentifier:
+        Ref: RdsDbClusterCore
+      PubliclyAccessible: 'false'
+      AvailabilityZone: !GetAtt Ec2SubnetPrivate1.AvailabilityZone
+      DBInstanceClass: !Ref DatabaseInstanceClass
+    Type: AWS::RDS::DBInstance
+
   # -- Queue --------------------------------------------------------------------
 
   # https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-properties-sqs-queues.html
@@ -2207,16 +2235,22 @@ Resources:
                       license_secret = secrets_manager.get_secret_value(SecretId=properties['SenzingLicenseSecretArn'])
                       license_string = ''.join(license_secret['SecretString'].split())
                       if db_config == 'Single':
-                          # distsql store port is selected PURELY by the "distsql+postgresql://" CONNECTION scheme.
-                          # No "BACKEND" key, no "ER" block (both omitted by every tested CI config). Run #1 = single
-                          # host (no read-offload). With EnableReadOnlyConnection=true we list the Aurora reader as a
-                          # 2nd connection host + "?preferReadReplica=true", so distsql offloads consulted reads to it
-                          # (>1 host => preferReadReplica defaults ON, STORE.READ_REPLICAS defaults Y). This is the
-                          # distsql-native read-offload path, NOT the v4 READ_ONLY_CONNECTION key.
+                          # distsql store port is selected PURELY by the CONNECTION scheme.
+                          # Writer-only (the run default) uses "distsql+postgresql://" against the
+                          # cluster endpoint alone -> no Aurora reader discovery, today's behavior.
+                          # With EnableReadOnlyConnection=true we switch the scheme to
+                          # "distsql+aurorapostgresql://" and STILL pass ONLY the cluster endpoint:
+                          # distsql finds the Aurora readers itself via aurora_replica_status()
+                          # (GDEV-5432, engine 5.0.0.26364+). Do NOT list reader hosts -- the earlier
+                          # two-host "distsql+postgresql://writer,reader?preferReadReplica=true" form
+                          # crash-looped on Aurora (pre-PG10 lag probe). On this path a failed lag
+                          # check falls back to the writer instead of stopping the load.
+                          # No "BACKEND" key, no "ER" block (both omitted by every tested CI config).
+                          conn_scheme = 'distsql+postgresql'
                           conn_hosts = f'{database_host_core}:{database_port_core}'
                           conn_query = ''
                           if enable_read_only_connection:
-                              conn_hosts = f'{database_host_core}:{database_port_core},{database_host_reader}:{database_port_reader}'
+                              conn_scheme = 'distsql+aurorapostgresql'
                               conn_query = '?preferReadReplica=true'
                           config_json = (
                                 '{'
@@ -2227,7 +2261,7 @@ Resources:
                                 '        "SUPPORTPATH": "/opt/senzing/data"'
                                 '    },'
                                 '    "SQL": {'
-                                f'        "CONNECTION":"distsql+postgresql://{database_user_name}:{database_password}@{conn_hosts}/{database_name}{conn_query}"'
+                                f'        "CONNECTION":"{conn_scheme}://{database_user_name}:{database_password}@{conn_hosts}/{database_name}{conn_query}"'
                                 '    }'
                                 '}')
                           # Plain, single-host PRIMARY libpq URI (no "distsql+" scheme, no reader host, no query params)
@@ -2456,12 +2490,17 @@ Resources:
       EnableEntityLockModeAdvisory: !Ref EnableEntityLockModeAdvisory
       EnableReadOnlyConnection: !Ref EnableReadOnlyConnection
       ReadOnlyConnections: !Ref ReadOnlyConnections
-      # When read-offload is enabled, force the engine config to wait until the
-      # reader replica is "available" by creating a graph edge via !Ref.
-      # The Lambda ignores this property; CFN uses it to order the resources.
+      # When read-offload is enabled, force the engine config to wait until BOTH
+      # reader replicas are "available" by creating a graph edge via !Ref.
+      # The Lambda ignores these properties; CFN uses them to order the resources
+      # so distsql can discover both readers at engine start.
       ReaderInstanceId: !If
         - IfEnableReadOnlyConnection
         - !Ref RdsDbInstanceCore2
+        - !Ref AWS::NoValue
+      ReaderInstanceId2: !If
+        - IfEnableReadOnlyConnection
+        - !Ref RdsDbInstanceCore3
         - !Ref AWS::NoValue
       SenzingLicenseSecretArn: !Ref SenzingLicenseSecretArn
       ServiceToken: !GetAtt LambdaFunctionSenzingEngineConfigurationJson.Arn
