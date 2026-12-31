@@ -1,0 +1,12 @@
+Resolved topology (backend=Sql):
+  orphan_record                DSRC_RECORD CORE / OBS CORE
+  unresolved_obs_ent           OBS CORE / ENTITY CORE
+  okey_without_res_ent         OBS CORE / ENTITY CORE
+  recordless_obs_ent           OBS CORE / DSRC_RECORD CORE
+  candidate_key_without_res_ent CANDIDATE_KEY CORE / ENTITY CORE
+  candidate_key_without_lib_feat CANDIDATE_KEY CORE / LIB_FEAT CORE
+  rel_ekey_without_res_ent     REL_EKEY CORE / ENTITY CORE
+  rel_ekey_rel_without_res_ent REL_EKEY CORE / ENTITY CORE
+Redo/retry queue: 0 pending (QUIESCED).
+note: no G2 config (--g2-config / SQL.G2CONFIGFILE); engine-marker ftypes are NOT excluded from feat_backing_extra, nor generic candidate keys from feat_backing_missing
+QUALIFY: FAIL (all checks ran clean at WARNING threshold, no ERROR/SKIPPED; leftover relationship findings reported: 18)

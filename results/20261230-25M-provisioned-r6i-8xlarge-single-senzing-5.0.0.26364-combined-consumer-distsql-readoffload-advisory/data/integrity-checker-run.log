@@ -1,0 +1,83 @@
++ B=perf-dsql-checker-511635769224
++ REGION=us-east-2
++ cd /root
++ echo '=== stunnel4 location/version ==='
+=== stunnel4 location/version ===
++ command -v stunnel4
+/usr/bin/stunnel4
++ stunnel4 -version
++ head -4
+Initializing inetd mode configuration
+stunnel 5.72 on x86_64-pc-linux-gnu platform
+Compiled/running with OpenSSL 3.0.13 30 Jan 2024
+Threading:PTHREAD Sockets:POLL,IPv6,SYSTEMD TLS:ENGINE,OCSP,PSK,SNI Auth:LIBWRAP
++ pkill -f aurora-tunnel.conf
++ true
++ sleep 1
++ rm -f /root/stunnel.log
++ stunnel4 /root/aurora-tunnel.conf
++ sleep 4
++ echo '=== listeners on 6432 ==='
+=== listeners on 6432 ===
++ ss -ltnp
++ grep 6432
+LISTEN 0      4096       127.0.0.1:6432      0.0.0.0:*    users:(("stunnel4",pid=2657,fd=9))       
++ echo '=== stunnel.log ==='
+=== stunnel.log ===
++ cat /root/stunnel.log
+2026.12.31 15:12:42 LOG5[ui]: stunnel 5.72 on x86_64-pc-linux-gnu platform
+2026.12.31 15:12:42 LOG5[ui]: Compiled/running with OpenSSL 3.0.13 30 Jan 2024
+2026.12.31 15:12:42 LOG5[ui]: Threading:PTHREAD Sockets:POLL,IPv6,SYSTEMD TLS:ENGINE,OCSP,PSK,SNI Auth:LIBWRAP
+2026.12.31 15:12:42 LOG5[ui]: Reading configuration from file /root/aurora-tunnel.conf
+2026.12.31 15:12:42 LOG5[ui]: UTF-8 byte order mark not detected
+2026.12.31 15:12:42 LOG5[ui]: FIPS mode disabled
+2026.12.31 15:12:42 LOG5[ui]: Configuration successful
++ echo '=== engine-tunnel.json connect host ==='
+=== engine-tunnel.json connect host ===
++ grep -o 127.0.0.1:6432 /root/engine-tunnel.json
++ head -1
+127.0.0.1:6432
+++ date -u
++ echo '=== starting checker Thu Dec 31 15:12:46 UTC 2026 ==='
+=== starting checker Thu Dec 31 15:12:46 UTC 2026 ===
++ /usr/bin/time -v -o /root/checker.time ./sz_integrity_checker --config-json /root/engine-tunnel.json --qualify --require-quiescence --json
++ echo 1
+++ date -u
+++ cat /root/checker.exit
++ echo '=== checker done Thu Dec 31 17:32:34 UTC 2026 exit=1 ==='
+=== checker done Thu Dec 31 17:32:34 UTC 2026 exit=1 ===
++ echo '=== final stunnel.log ==='
+=== final stunnel.log ===
++ cat /root/stunnel.log
+2026.12.31 15:12:42 LOG5[ui]: stunnel 5.72 on x86_64-pc-linux-gnu platform
+2026.12.31 15:12:42 LOG5[ui]: Compiled/running with OpenSSL 3.0.13 30 Jan 2024
+2026.12.31 15:12:42 LOG5[ui]: Threading:PTHREAD Sockets:POLL,IPv6,SYSTEMD TLS:ENGINE,OCSP,PSK,SNI Auth:LIBWRAP
+2026.12.31 15:12:42 LOG5[ui]: Reading configuration from file /root/aurora-tunnel.conf
+2026.12.31 15:12:42 LOG5[ui]: UTF-8 byte order mark not detected
+2026.12.31 15:12:42 LOG5[ui]: FIPS mode disabled
+2026.12.31 15:12:42 LOG5[ui]: Configuration successful
+2026.12.31 15:12:46 LOG5[0]: Service [aurora] accepted connection from 127.0.0.1:55148
+2026.12.31 15:12:46 LOG5[0]: s_connect: connected 10.0.11.193:5432
+2026.12.31 15:12:46 LOG5[0]: Service [aurora] connected remote server from 10.0.23.201:34372
+2026.12.31 15:12:46 LOG5[0]: Certificate accepted at depth=0: CN=perf-dsql-ro1-rdsdbinstancecore2-9hu8ihn28f7g.cpxzlu10bixk.us-east-2.rds.amazonaws.com, OU=RDS, O=Amazon.com, L=Seattle, ST=Washington, C=US
+2026.12.31 15:12:46 LOG3[0]: OCSP: No OCSP stapling response received
++ free -g
+               total        used        free      shared  buff/cache   available
+Mem:              61           0          60           0           0          60
+Swap:              0           0           0
++ for f in checker.json checker.err checker.exit checker.time stunnel.log
++ '[' -f /root/checker.json ']'
++ aws s3 cp /root/checker.json s3://perf-dsql-checker-511635769224/run2/out/ --region us-east-2
++ for f in checker.json checker.err checker.exit checker.time stunnel.log
++ '[' -f /root/checker.err ']'
++ aws s3 cp /root/checker.err s3://perf-dsql-checker-511635769224/run2/out/ --region us-east-2
++ for f in checker.json checker.err checker.exit checker.time stunnel.log
++ '[' -f /root/checker.exit ']'
++ aws s3 cp /root/checker.exit s3://perf-dsql-checker-511635769224/run2/out/ --region us-east-2
++ for f in checker.json checker.err checker.exit checker.time stunnel.log
++ '[' -f /root/checker.time ']'
++ aws s3 cp /root/checker.time s3://perf-dsql-checker-511635769224/run2/out/ --region us-east-2
++ for f in checker.json checker.err checker.exit checker.time stunnel.log
++ '[' -f /root/stunnel.log ']'
++ aws s3 cp /root/stunnel.log s3://perf-dsql-checker-511635769224/run2/out/ --region us-east-2
++ aws s3 cp /var/log/checker-run2.log s3://perf-dsql-checker-511635769224/run2/out/ --region us-east-2

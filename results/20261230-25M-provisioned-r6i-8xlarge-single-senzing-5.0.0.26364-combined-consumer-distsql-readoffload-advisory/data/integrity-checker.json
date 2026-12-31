@@ -1,0 +1,513 @@
+{
+  "outcomes": [
+    {
+      "check_id": "orphan_record",
+      "category": "referential",
+      "severity": "CRITICAL",
+      "description": "every DSRC_RECORD has an OBS (record ingested but no observed entity)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 25000000,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "unresolved_obs_ent",
+      "category": "referential",
+      "severity": "CRITICAL",
+      "description": "every OBS has a home resolved ENTITY (obs pointer is NULL = unhomed)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 24999937,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "okey_without_res_ent",
+      "category": "referential",
+      "severity": "CRITICAL",
+      "description": "every homed OBS points at an existing ENTITY (dangling membership pointer)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 24999937,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "recordless_obs_ent",
+      "category": "referential",
+      "severity": "WARNING",
+      "description": "every OBS has a backing DSRC_RECORD",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 24999937,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "candidate_key_without_res_ent",
+      "category": "referential",
+      "severity": "WARNING",
+      "description": "every CANDIDATE_KEY points at an existing ENTITY",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 506871652,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "candidate_key_without_lib_feat",
+      "category": "referential",
+      "severity": "WARNING",
+      "description": "every CANDIDATE_KEY feature exists in LIB_FEAT",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 506871652,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "rel_ekey_without_res_ent",
+      "category": "referential",
+      "severity": "WARNING",
+      "description": "every REL_EKEY source endpoint references an existing ENTITY",
+      "status": "INFO",
+      "violation_count": 9,
+      "examined": 23751386,
+      "sample": [
+        {
+          "identity": "RES_ENT_ID=117301284 REL_ENT_ID=70804678",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=145900916 REL_ENT_ID=226602474",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=75404489 REL_ENT_ID=343000209",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=78700021 REL_ENT_ID=300101948",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=153903697 REL_ENT_ID=204604894",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=179204427 REL_ENT_ID=406200178",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=111902801 REL_ENT_ID=347703752",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=130901658 REL_ENT_ID=146906570",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=192801345 REL_ENT_ID=395600067",
+          "detail": "REL_EKEY key absent from ENTITY"
+        }
+      ],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "rel_ekey_rel_without_res_ent",
+      "category": "referential",
+      "severity": "WARNING",
+      "description": "every REL_EKEY related endpoint references an existing ENTITY",
+      "status": "INFO",
+      "violation_count": 9,
+      "examined": 23751386,
+      "sample": [
+        {
+          "identity": "RES_ENT_ID=204604894 REL_ENT_ID=153903697",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=347703752 REL_ENT_ID=111902801",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=395600067 REL_ENT_ID=192801345",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=343000209 REL_ENT_ID=75404489",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=406200178 REL_ENT_ID=179204427",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=300101948 REL_ENT_ID=78700021",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=226602474 REL_ENT_ID=145900916",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=146906570 REL_ENT_ID=130901658",
+          "detail": "REL_EKEY key absent from ENTITY"
+        },
+        {
+          "identity": "RES_ENT_ID=70804678 REL_ENT_ID=117301284",
+          "detail": "REL_EKEY key absent from ENTITY"
+        }
+      ],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "membership_coherence",
+      "category": "coherence",
+      "severity": "CRITICAL",
+      "description": "OBS.RES_ENT_ID and ENTITY.MEMBER agree both ways (dual-bookkeeping coherence)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 46124300,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "coherent-snapshot"
+    },
+    {
+      "check_id": "res_ent_without_members",
+      "category": "coherence",
+      "severity": "WARNING",
+      "description": "every ENTITY has a non-empty decoded MEMBER set (no shell entities)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 21124363,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "coherent-snapshot"
+    },
+    {
+      "check_id": "entity_feature_without_lib_feat",
+      "category": "coherence",
+      "severity": "WARNING",
+      "description": "every ENTITY.FEATURES content ref resolves to a live LIB_FEAT",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 21124363,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "coherent-snapshot"
+    },
+    {
+      "check_id": "blob_encoding_validity",
+      "category": "coherence",
+      "severity": "CRITICAL",
+      "description": "every ENTITY/OBS aggregate blob decodes (FEATURES/MEMBER encoding validity)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 46124300,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "coherent-snapshot"
+    },
+    {
+      "check_id": "content_key_uniqueness",
+      "category": "coherence",
+      "severity": "WARNING",
+      "description": "every LIB_FEAT content key (FEAT_HASH,FTYPE_ID) is unique (no duplicate content rows / under-merge; PK-enforced on a 5.4 store, so it can only fire on a store created by older DDL)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 413956072,
+      "sample": [],
+      "node": "CORE",
+      "strategy": "in-db-join"
+    },
+    {
+      "check_id": "lib_feat_unreferenced",
+      "category": "coherence",
+      "severity": "WARNING",
+      "description": "LIB_FEAT rows no ENTITY.FEATURES, OBS.FEATURES or CANDIDATE_KEY references (designed residue, reported not gating)",
+      "status": "INFO",
+      "violation_count": 2,
+      "examined": 413956072,
+      "sample": [
+        {
+          "identity": "FEAT_HASH=55dca6f705b7574cd860f26686724cd5ad7fd380 FTYPE_ID=58",
+          "detail": "LIB_FEAT row referenced by no ENTITY.FEATURES, OBS.FEATURES or CANDIDATE_KEY (designed residue: write-once feature dictionary row)"
+        },
+        {
+          "identity": "FEAT_HASH=b2e7942771fb9e7942175954d153bfb39f946b4b FTYPE_ID=58",
+          "detail": "LIB_FEAT row referenced by no ENTITY.FEATURES, OBS.FEATURES or CANDIDATE_KEY (designed residue: write-once feature dictionary row)"
+        }
+      ],
+      "node": "CORE",
+      "strategy": "coherent-snapshot"
+    },
+    {
+      "check_id": "res_feat_stat_residue",
+      "category": "coherence",
+      "severity": "WARNING",
+      "description": "feature stat rows (LIB_FEAT stat columns) whose count disagrees with the entities holding the feature beyond legacy's sampling tolerance (designed residue, reported not gating)",
+      "status": "INFO",
+      "violation_count": 48624,
+      "examined": 413926099,
+      "sample": [
+        {
+          "identity": "FEAT_HASH=00009fb51718b16e11bd28e78edf291065c82fab FTYPE_ID=94",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=000111bd558ae5e57626a799a7055e4a96bbe307 FTYPE_ID=95",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=00022fcf821da1a705d65b3540cf8b6e10131323 FTYPE_ID=96",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=00024c1c7c7b20814f4ba0a79375c9943b004083 FTYPE_ID=20",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=0002e6b89e9e2d52a1be0e8ef9f006f37e61e005 FTYPE_ID=98",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=0003cb77833b56dd8e686b8b74818d8725fcb03d FTYPE_ID=96",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=00041c20ad912c6d1dad89f2fb20168f4bbf8abe FTYPE_ID=7",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=0005321d5a3127ec96c967448643271ee0ac7500 FTYPE_ID=96",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=00087511c7f3a013b3b85461b62f506becdc985e FTYPE_ID=19",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=00088f9cbdfe5c8964cf5abca4c881c21782e95e FTYPE_ID=19",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=0008b7d76433f0b16657d89142975b603458d554 FTYPE_ID=98",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=00098cb68c71b936586177b93a97d983ffc6eee5 FTYPE_ID=5",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=000a92b3b127ea2cafaca126677b4016331df034 FTYPE_ID=10",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=000c34794a9275d59db6e34cb1b10b5642b587dc FTYPE_ID=1",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=000e97cf36b1ad12eb1489c6db01ce26bb89df83 FTYPE_ID=7",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=00125010e876a233086a86772acfa62e6d02091e FTYPE_ID=19",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=0012531ff59fde18d6e6b501990d45e6bf6dcb81 FTYPE_ID=1",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=00129dcc30b4eea8ff732261184b321fbb11a373 FTYPE_ID=7",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=0012d9ca31eb26e3a6d060711ed0e5321712bd97 FTYPE_ID=19",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        },
+        {
+          "identity": "FEAT_HASH=0012df8dff8c73d91680857411f547026fdea0d8 FTYPE_ID=6",
+          "detail": "stat NUM_RES_ENT=2 x OOM=1 = 2 disagrees with 1 holding entities beyond the tolerance 0"
+        }
+      ],
+      "node": "CORE",
+      "strategy": "coherent-snapshot"
+    },
+    {
+      "check_id": "feat_backing_missing",
+      "category": "feature_backing",
+      "severity": "CRITICAL",
+      "description": "every member-obs feature value is present in the resolved entity (no feature loss)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 506862874,
+      "sample": [],
+      "node": "store",
+      "strategy": "value-identity-set-diff"
+    },
+    {
+      "check_id": "feat_backing_extra",
+      "category": "feature_backing",
+      "severity": "WARNING",
+      "description": "every resolved feature value is backed by a current member-obs feature (no over-retention)",
+      "status": "VIOLATIONS",
+      "violation_count": 8778,
+      "examined": 506871652,
+      "sample": [
+        {
+          "identity": "RES_ENT_ID=9087 FTYPE_ID=58",
+          "detail": "FEAT_HASH=22d9585735e3250b201fd0e500664f32d3fee6b2 — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=10721 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=11260 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=106112 FTYPE_ID=58",
+          "detail": "FEAT_HASH=ee4cc126b6a97af2ecee9bcfcfcb793ebb000ec7 — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=109771 FTYPE_ID=58",
+          "detail": "FEAT_HASH=c37c731b0d07c0112776243e108b5f46033fef85 — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=111112 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=111768 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=113116 FTYPE_ID=58",
+          "detail": "FEAT_HASH=c37c731b0d07c0112776243e108b5f46033fef85 — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=200913 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=209639 FTYPE_ID=29",
+          "detail": "FEAT_HASH=cf2a4c7025a9cd6465fcf6d144e3a8a303ee9667 — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=210918 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=400218 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=400977 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=502731 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=504465 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=507416 FTYPE_ID=58",
+          "detail": "FEAT_HASH=c37c731b0d07c0112776243e108b5f46033fef85 — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=512279 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=601091 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=602552 FTYPE_ID=58",
+          "detail": "FEAT_HASH=f5e4188408eef409210f82c13faa059eeaced767 — resolved feature value backed by no current member obs"
+        },
+        {
+          "identity": "RES_ENT_ID=702133 FTYPE_ID=58",
+          "detail": "FEAT_HASH=54a123d7da7cd5d1250956b6886cb732ea45c83f — resolved feature value backed by no current member obs"
+        }
+      ],
+      "node": "store",
+      "strategy": "value-identity-set-diff"
+    },
+    {
+      "check_id": "feat_backing_extra_engine_markers",
+      "category": "feature_backing",
+      "severity": "WARNING",
+      "description": "engine-synthesized marker features (AMBIGUOUS/ORPHANED/CONFUSED_ENTITY) excluded from feat_backing_extra — not record-backed by design",
+      "status": "INFO",
+      "violation_count": 0,
+      "examined": null,
+      "sample": [],
+      "node": "store",
+      "strategy": "marker ftypes UNRESOLVED (no G2 config) — nothing excluded"
+    },
+    {
+      "check_id": "feat_backing_missing_generic_keys",
+      "category": "feature_backing",
+      "severity": "WARNING",
+      "description": "candidate-only features at or over the highest candidate cap, excluded from feat_backing_missing — the engine drops them by design",
+      "status": "INFO",
+      "violation_count": 0,
+      "examined": null,
+      "sample": [],
+      "node": "store",
+      "strategy": "candidate caps UNRESOLVED (no G2 config) — nothing excluded"
+    },
+    {
+      "check_id": "forward_feat_without_candidate",
+      "category": "referential",
+      "severity": "WARNING",
+      "description": "every authoritative forward feature has a candidate-index presence entry",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": null,
+      "sample": [],
+      "node": "store",
+      "strategy": "forward-subset-candidate"
+    },
+    {
+      "check_id": "store_nonempty",
+      "category": "sanity",
+      "severity": "CRITICAL",
+      "description": "DSRC_RECORD, OBS_ENT and RES_ENT are all non-empty",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 71124300,
+      "sample": [],
+      "node": "",
+      "strategy": "row-count"
+    },
+    {
+      "check_id": "store_quiesced",
+      "category": "quiescence",
+      "severity": "WARNING",
+      "description": "the redo/retry queue is drained (store quiesced)",
+      "status": "OK",
+      "violation_count": 0,
+      "examined": 0,
+      "sample": [],
+      "node": "",
+      "strategy": "redo-depth"
+    }
+  ]
+}
