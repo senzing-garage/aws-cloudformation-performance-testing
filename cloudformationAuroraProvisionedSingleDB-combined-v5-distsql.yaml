@@ -3275,7 +3275,11 @@ Resources:
             - Name: SENZING_ENGINE_CONFIGURATION_JSON
               ValueFrom: !GetAtt LambdaRunnerSenzingEngineConfigurationJson.ConfigSecretValueFrom
           # Driver drains in-flight work for 10 s, then closes the queue (<= 5 s) and the engine (<= 5 s).
-          StopTimeout: 30
+          # Run-1 read-offload lost 4 consumers that were still in engine calls at the forced exit (~10 s after
+          # SIGTERM) -> raised so ECS does not SIGKILL before a long engine call finishes. NOTE: the driver's own
+          # ~10 s in-flight drain is the real limiter; a longer/configurable grace in the combined-consumer image
+          # is needed to fully fix this (open item for Brian).
+          StopTimeout: 120
           Privileged: false
           ReadonlyRootFilesystem: false
       # Sized to match Azure (2 vCPU / 4 GB / 20 threads) for cross-cloud
@@ -3664,6 +3668,10 @@ Resources:
         ScaleInCooldown: 1200
         ScaleOutCooldown: 300
         TargetValue: 25
+        # Run-1 read-offload: autoscaling scaled the consumer fleet IN during the redo tail and killed 4 tasks
+        # mid-engine-call (lost reevaluations / ENT_STATE<>0). Block automatic scale-in; scale the fleet to 0
+        # MANUALLY only after sys_eval_queue = 0 (redo fully drained). Scale-OUT is unaffected.
+        DisableScaleIn: true
     Type: AWS::ApplicationAutoScaling::ScalingPolicy
 
   ApplicationAutoScalingScalingPolicyWebApp:
