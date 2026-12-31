@@ -1,0 +1,13 @@
+2026.12.31 15:12:42 LOG5[ui]: stunnel 5.72 on x86_64-pc-linux-gnu platform
+2026.12.31 15:12:42 LOG5[ui]: Compiled/running with OpenSSL 3.0.13 30 Jan 2024
+2026.12.31 15:12:42 LOG5[ui]: Threading:PTHREAD Sockets:POLL,IPv6,SYSTEMD TLS:ENGINE,OCSP,PSK,SNI Auth:LIBWRAP
+2026.12.31 15:12:42 LOG5[ui]: Reading configuration from file /root/aurora-tunnel.conf
+2026.12.31 15:12:42 LOG5[ui]: UTF-8 byte order mark not detected
+2026.12.31 15:12:42 LOG5[ui]: FIPS mode disabled
+2026.12.31 15:12:42 LOG5[ui]: Configuration successful
+2026.12.31 15:12:46 LOG5[0]: Service [aurora] accepted connection from 127.0.0.1:55148
+2026.12.31 15:12:46 LOG5[0]: s_connect: connected 10.0.11.193:5432
+2026.12.31 15:12:46 LOG5[0]: Service [aurora] connected remote server from 10.0.23.201:34372
+2026.12.31 15:12:46 LOG5[0]: Certificate accepted at depth=0: CN=perf-dsql-ro1-rdsdbinstancecore2-9hu8ihn28f7g.cpxzlu10bixk.us-east-2.rds.amazonaws.com, OU=RDS, O=Amazon.com, L=Seattle, ST=Washington, C=US
+2026.12.31 15:12:46 LOG3[0]: OCSP: No OCSP stapling response received
+2026.12.31 17:32:34 LOG5[0]: Connection closed: 8072539 byte(s) sent to TLS, 328675187560 byte(s) sent to socket

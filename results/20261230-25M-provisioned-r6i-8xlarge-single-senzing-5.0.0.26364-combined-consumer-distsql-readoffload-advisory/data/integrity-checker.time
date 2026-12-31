@@ -1,0 +1,24 @@
+Command exited with non-zero status 1
+	Command being timed: "./sz_integrity_checker --config-json /root/engine-tunnel.json --qualify --require-quiescence --json"
+	User time (seconds): 4695.28
+	System time (seconds): 199.30
+	Percent of CPU this job got: 58%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:19:48
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 44910528
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 35736488
+	Voluntary context switches: 14614074
+	Involuntary context switches: 19165
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 64
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1

@@ -232,6 +232,21 @@ $PG -f /tmp/exports.sql
 
 # 4) exact end-of-run counts + throughput/erpm (AFTER 20-final, as the table owner)
 $PG -f /tmp/final-capture.sql > /tmp/final-capture.txt 2>&1
+
+#######################################
+# distsql versions;
+
+$PG -f /tmp/20-final.sql > /tmp/final-deltas.txt 2>&1
+
+# 2) data-integrity checks — both must return 0 rows
+$PG -f /tmp/validate-distsql.sql
+
+# 3) detail CSVs to /tmp
+$PG -f /tmp/exports-distsql.sql
+
+# 4) exact end-of-run counts + throughput/erpm (AFTER 20-final, as the table owner)
+$PG -f /tmp/final-capture-distsql.sql > /tmp/final-capture.txt 2>&1
+
 ```
 
 - `20-final.sql` — run window, FACT headline (logical/physical block reads, WAL
@@ -249,14 +264,20 @@ $PG -f /tmp/final-capture.sql > /tmp/final-capture.txt 2>&1
 
 ```bash
 echo $SENZING_SSHD_PASSWORD
-RUN=results/$(date +%Y%m%d)-<recordmax>-<topology>-single-senzing-<version>/data
+# RUN=results/$(date +%Y%m%d)-<recordmax>-<topology>-single-senzing-<version>/data
+RUN=results/20261230-25M-provisioned-r6i-8xlarge-single-senzing-5.0.0.26364-combined-consumer-distsql-readoffload-advisory/data
 mkdir -p "$RUN"
+
+# the five CSVs from exports-distsql.sql:
 for f in dsrc_record match_key_ent match_key_rel pg_stat_io pg_stat_statements; do
   scp ${SENZING_SSHD_USERNAME}@${SENZING_SSHD_HOST}:/tmp/$f.csv "$RUN"/
 done
-# the .txt reports (not .csv):
-scp ${SENZING_SSHD_USERNAME}@${SENZING_SSHD_HOST}:/tmp/final-deltas.txt  "$RUN"/   # IO/txn deltas
+
+# the two .txt reports:
+scp ${SENZING_SSHD_USERNAME}@${SENZING_SSHD_HOST}:/tmp/final-deltas.txt  "$RUN"/   # 20-final IO/txn deltas
 scp ${SENZING_SSHD_USERNAME}@${SENZING_SSHD_HOST}:/tmp/final-capture.txt "$RUN"/   # exact counts + erpm
+
+
 ```
 
 (scp will prompt for the SSH password — paste `SshPassword`.)

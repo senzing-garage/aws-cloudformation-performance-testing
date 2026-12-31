@@ -66,6 +66,14 @@ _Method matches the prior distsql runs: inserts/min from `data/dsrc_record.csv`;
 - **DB counters (`pg_stat_database` deltas):** `deadlocks` 42, `xact_rollback` 83,219, `tup_inserted` 1,061,390,933, cache hit ratio 99.69%.
 - **Errors (consumer logs, engine-stats lines excluded):** SENZ0010 **0**, CORRUPTION_FOUND **0**, deadlock 42, 55P03 795 (all retried, 0 loss), CRITICAL/FATAL/SENZ1001 **0**.
 
+### Integrity checker (full `sz_integrity_checker` pass)
+Brian's full checker (binary `caa2924…ead335`) run 2026-12-31 against this read-offload DB via an `stunnel` TLS tunnel (the checker can't make encrypted PG connections itself) on a throwaway Ubuntu 24.04 EC2. 2 h 20 m wall, peak RSS **~42.8 GB**. Outputs: `data/integrity-checker.{json,err,time,exit}` (+ `integrity-checker-run.log`, `integrity-checker-stunnel.log`); earlier blocked attempts in `data/integrity-checker-attempts.md`.
+
+**exit 1** — `--qualify` FAIL on WARNING/INFO findings only; **every CRITICAL check clean (0 violations):**
+- `orphan_record` 0 / 25,000,000 · `unresolved_obs_ent` 0 · `okey_without_res_ent` 0 · `membership_coherence` 0 / 46,124,300 · `blob_encoding_validity` 0 · **`feat_backing_missing` 0 / 506,862,874 — no feature loss** · `store_nonempty` 0.
+- **Gating findings (all WARNING/INFO):** **18 leftover relationship findings** = 9 dangling `REL_EKEY` edges (reported from both endpoints) pointing at an absent ENTITY; `feat_backing_extra` **8,778** (over-retention, `FTYPE_ID=58`-heavy); `res_feat_stat_residue` 48,624 + `lib_feat_unreferenced` 2 (designed residue, non-gating).
+- **Caveat:** run without `--g2-config`, so engine-marker ftypes (likely incl. `FTYPE_ID=58`) and generic candidate keys were **not excluded** → `feat_backing_extra` is likely overstated. The dangling relationships + over-retention read as consistent with the 22 interrupted reevaluations (`ENT_STATE≠0`) rather than read-offload itself (unproven). Full result + files sent to Brian on the GDEV-5432 thread.
+
 ### Comparison
 Apples-to-apples-ish with the **writer-only distsql** 25M (build 5.0.0.26362, same driver/config, read-offload OFF). **Two variables changed** —
 the engine build (#3220 → #3271) **and** read-offload (off → on) — so throughput deltas are not a clean isolation of read-offload. The cleanly
